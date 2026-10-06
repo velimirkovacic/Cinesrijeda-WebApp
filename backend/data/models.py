@@ -12,8 +12,6 @@ class Proposer(models.Model):
     )
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
-    date_of_birth = models.DateField()
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["last_name", "first_name"]
@@ -78,19 +76,16 @@ class Film(models.Model):
 class Country(models.Model):
     name = models.CharField(max_length=150)
 
-    valid_from = models.DateField(null=True, blank=True)
-    valid_to = models.DateField(null=True, blank=True)
-
     class Meta:
         ordering = ["name"]
         constraints = [
-            models.CheckConstraint(
-                condition=Q(valid_to__isnull=True)
-                | Q(valid_from__isnull=True)
-                | Q(valid_to__gte=F("valid_from")),
-                name="country_valid_date_range",
+            models.UniqueConstraint(
+                fields=["name"],
+                name="unique_country",
             ),
         ]
+
+
 
     def __str__(self):
         return self.name
@@ -125,7 +120,6 @@ class Theme(models.Model):
     year = models.PositiveSmallIntegerField()
     month = models.PositiveSmallIntegerField()
     description = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-year", "-month"]
@@ -160,10 +154,9 @@ class Proposition(models.Model):
         related_name="propositions",
     )
     date_watched = models.DateField()
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-date_watched", "-created_at"]
+        ordering = ["-date_watched"]
 
     def __str__(self):
         return f"{self.film} — {self.date_watched}"
@@ -208,7 +201,6 @@ class Rating(models.Model):
 class Law(models.Model):
     name = models.CharField(max_length=255)
     text = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
@@ -246,10 +238,10 @@ class Lawsuit(models.Model):
         max_length=10,
         choices=SentenceStatus.choices,
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    crime_date = models.DateTimeField()
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-crime_date"]
 
     def __str__(self):
         return f"{self.defendant} — {self.broken_law}"

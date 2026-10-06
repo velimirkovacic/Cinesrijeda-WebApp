@@ -1,0 +1,133 @@
+Table auth_user {
+  id int [pk]
+  username varchar
+  password varchar
+  first_name varchar
+  last_name varchar
+  email varchar
+  is_staff boolean
+  is_active boolean
+  is_superuser boolean
+  last_login timestamp
+  date_joined timestamp
+}
+
+Table data_proposer {
+  id int [pk]
+  user_id int [not null, unique]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  created_at timestamp [not null]
+}
+
+Table data_film {
+  id int [pk]
+  ordinal_number int [not null, unique]
+  name_croatian varchar(255) [not null]
+  name_original varchar(255) [not null]
+  director varchar(255) [not null]
+  short_film boolean [not null]
+  title_spoken boolean
+  release_year int [not null]
+  length_minutes int [not null]
+  rating_imdb decimal(3,1)
+  rating_letterboxd decimal(2,1)
+}
+
+Table data_country {
+  id int [pk]
+  name varchar(150) [not null]
+
+  indexes {
+    name [unique]
+  }
+}
+
+Table data_filmcountry {
+  id int [pk]
+  film_id int [not null]
+  country_id int [not null]
+
+  indexes {
+    (film_id, country_id) [unique]
+  }
+}
+
+Table data_theme {
+  id int [pk]
+  name varchar(255) [not null]
+  year int [not null]
+  month int [not null]
+  description text [not null]
+  created_at timestamp [not null]
+}
+
+Table data_proposition {
+  id int [pk]
+  proposer_id int [not null]
+  film_id int [not null, unique]
+  theme_id int
+  date_watched date [not null]
+  created_at timestamp [not null]
+}
+
+Table data_rating {
+  id int [pk]
+  rater_id int [not null]
+  film_id int [not null]
+  rating decimal(2,1) [not null]
+
+  indexes {
+    (rater_id, film_id) [unique]
+  }
+}
+
+Table data_law {
+  id int [pk]
+  name varchar(255) [not null]
+  text text [not null]
+  created_at timestamp [not null]
+}
+
+Table data_lawsuit {
+  id int [pk]
+  defendant_id int [not null]
+  broken_law_id int [not null]
+  judgement varchar(10) [not null]
+  sentence text [not null]
+  sentence_status varchar(10) [not null]
+  created_at timestamp [not null]
+}
+
+
+// Relationships
+
+//Ref proposer_user:
+//  data_proposer.user_id - auth_user.id
+
+Ref filmcountry_film:
+  data_filmcountry.film_id > data_film.id
+
+Ref filmcountry_country:
+  data_filmcountry.country_id > data_country.id
+
+Ref proposition_proposer:
+  data_proposition.proposer_id > data_proposer.id
+
+Ref proposition_film:
+  data_proposition.film_id - data_film.id
+
+Ref proposition_theme:
+  data_proposition.theme_id > data_theme.id
+
+Ref rating_rater:
+  data_rating.rater_id > data_proposer.id
+
+Ref rating_film:
+  data_rating.film_id > data_film.id
+
+Ref lawsuit_defendant:
+  data_lawsuit.defendant_id > data_proposer.id
+
+Ref lawsuit_law:
+  data_lawsuit.broken_law_id > data_law.id

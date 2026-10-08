@@ -1,0 +1,2 @@
+Dododati ocjenu ocjenjivača u response na api/filmovi
+Dodati predlagača u isti taj response

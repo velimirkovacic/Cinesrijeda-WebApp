@@ -53,6 +53,8 @@ class Film(models.Model):
         ],
     )
 
+    poster = models.ImageField(upload_to="film_posters/", blank=True, null=True)
+
     class Meta:
         ordering = ["ordinal_number"]
         constraints = [

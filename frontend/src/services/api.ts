@@ -1,0 +1,249 @@
+
+import type {
+  Country,
+  Film,
+  MyRating,
+  Proposer,
+  Theme,
+  User,
+} from "../types/api";
+
+const API_BASE = "/api";
+const MEDIA_BASE_URL = "http://127.0.0.1:8000";
+
+// Shared response handling
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return response.json() as Promise<T>;
+}
+
+// Shared request configuration
+async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: "include",
+  });
+
+  return handleResponse<T>(response);
+}
+
+// CSRF helpers
+function getCookie(name: string): string | null {
+  const prefix = `${name}=`;
+
+  const cookie = document.cookie
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(prefix));
+
+  return cookie
+    ? decodeURIComponent(cookie.slice(prefix.length))
+    : null;
+}
+
+function csrfHeaders(): HeadersInit {
+  const token = getCookie("csrftoken");
+
+  return token ? { "X-CSRFToken": token } : {};
+}
+
+function jsonHeaders(): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    ...csrfHeaders(),
+  };
+}
+
+// Authentication
+export function getCurrentUser(): Promise<User> {
+  return apiRequest<User>("/auth/me/");
+}
+
+export function login(
+  username: string,
+  password: string,
+): Promise<User> {
+  return apiRequest<User>("/auth/login/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function logout(): Promise<void> {
+  return apiRequest<void>("/auth/logout/", {
+    method: "POST",
+    headers: csrfHeaders(),
+  });
+}
+
+// Films
+export function getFilms(): Promise<Film[]> {
+  return apiRequest<Film[]>("/films/");
+}
+
+export function getFilm(filmId: number): Promise<Film> {
+  return apiRequest<Film>(`/films/${filmId}/`);
+}
+
+// Ratings
+export function getMyRatings(): Promise<MyRating[]> {
+  return apiRequest<MyRating[]>("/ratings/me/");
+}
+
+export function updateRating(
+  filmId: number,
+  rating: string,
+): Promise<void> {
+  return apiRequest<void>(`/ratings/${filmId}/`, {
+    method: "PATCH",
+    headers: jsonHeaders(),
+    body: JSON.stringify({ rating }),
+  });
+}
+
+export function createRating(
+  filmId: number,
+  rating: string,
+): Promise<void> {
+  return apiRequest<void>("/ratings/", {
+    method: "POST",
+    headers: jsonHeaders(),
+    body: JSON.stringify({
+      film: filmId,
+      rating,
+    }),
+  });
+}
+
+// Film write data
+export type FilmWriteData = {
+  name_croatian: string;
+  name_original: string;
+  director: string;
+  short_film: boolean;
+  title_spoken: boolean | null;
+  release_year: number;
+  length_minutes: number;
+  rating_imdb: string | null;
+  rating_letterboxd: string | null;
+  poster?: File | null;
+  countries: number[];
+  proposer: number;
+  theme: number | null;
+  date_watched: string;
+};
+
+type FilmRequest = {
+  body: BodyInit;
+  headers: HeadersInit;
+};
+
+function buildFilmRequestBody(
+  data: Partial<FilmWriteData>,
+): FilmRequest {
+  // JSON is used when no new poster is uploaded.
+  if (!data.poster) {
+    const jsonData = { ...data };
+    delete jsonData.poster;
+
+    return {
+      body: JSON.stringify(jsonData),
+      headers: jsonHeaders(),
+    };
+  }
+
+  // Multipart form data is required for poster uploads.
+  const formData = new FormData();
+
+  Object.entries(data).forEach(([key, value]) => {
+    if (key === "poster" || value === undefined) {
+      return;
+    }
+
+    if (key === "countries" && Array.isArray(value)) {
+      value.forEach((countryId) => {
+        formData.append("countries", String(countryId));
+      });
+
+      return;
+    }
+
+    formData.append(
+      key,
+      value === null ? "" : String(value),
+    );
+  });
+
+  formData.append("poster", data.poster);
+
+  return {
+    body: formData,
+    headers: csrfHeaders(),
+  };
+}
+
+export function createFilm(
+  data: FilmWriteData,
+): Promise<Film> {
+  const request = buildFilmRequestBody(data);
+
+  return apiRequest<Film>("/films/", {
+    method: "POST",
+    headers: request.headers,
+    body: request.body,
+  });
+}
+
+export function updateFilm(
+  filmId: number,
+  data: Partial<FilmWriteData>,
+): Promise<Film> {
+  const request = buildFilmRequestBody(data);
+
+  return apiRequest<Film>(`/films/${filmId}/`, {
+    method: "PATCH",
+    headers: request.headers,
+    body: request.body,
+  });
+}
+
+// Poster URLs
+export function getPosterUrl(
+  poster: string | null,
+): string | null {
+  if (!poster) {
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(poster)) {
+    return poster;
+  }
+
+  return `${MEDIA_BASE_URL}${poster.startsWith("/") ? "" : "/"}${poster}`;
+}
+
+// Reference data
+export function getCountries(): Promise<Country[]> {
+  return apiRequest<Country[]>("/countries/");
+}
+
+export function getProposers(): Promise<Proposer[]> {
+  return apiRequest<Proposer[]>("/proposers/");
+}
+
+export function getThemes(): Promise<Theme[]> {
+  return apiRequest<Theme[]>("/themes/");
+}

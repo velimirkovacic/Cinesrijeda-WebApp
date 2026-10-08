@@ -14,6 +14,12 @@ from data.models import (
 
 User = get_user_model()
 
+class RelativeImageField(serializers.ImageField):
+    def to_representation(self, value):
+        if not value:
+            return None
+        return value.url
+    
 class UserSerializer(serializers.ModelSerializer):
     first_name = serializers.SerializerMethodField()
     last_name = serializers.SerializerMethodField()
@@ -111,6 +117,10 @@ class FilmSerializer(serializers.ModelSerializer):
         write_only=True,
     )
 
+    my_rating = serializers.SerializerMethodField()
+
+    poster = RelativeImageField(allow_null=True, required=False)
+
     class Meta:
         model = Film
         fields = [
@@ -125,16 +135,32 @@ class FilmSerializer(serializers.ModelSerializer):
             "length_minutes",
             "rating_imdb",
             "rating_letterboxd",
+            "poster",
             "countries",
             "proposer",
             "theme",
             "date_watched",
+            "my_rating",
         ]
         read_only_fields = [
             "id",
             "ordinal_number",
         ]
 
+
+    def get_my_rating(self, obj):
+        request = self.context.get("request")
+
+        if not request or not request.user.is_authenticated:
+            return None
+
+        rating = obj.ratings.filter(
+            rater=request.user.proposer
+        ).values_list("rating", flat=True).first()
+
+        return rating
+
+    
     def create(self, validated_data):
         country_objects = validated_data.pop("country_objects", [])
         proposer = validated_data.pop("proposer")

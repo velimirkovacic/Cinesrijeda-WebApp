@@ -43,6 +43,7 @@ class ProposerAdmin(admin.ModelAdmin):
 @admin.register(Film)
 class FilmAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "ordinal_number",
         "name_croatian",
         "name_original",

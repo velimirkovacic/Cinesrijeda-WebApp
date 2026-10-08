@@ -82,7 +82,8 @@ class ThemeSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "year",
-            "month"
+            "month",
+            "description",
         ]
 
 class FilmSerializer(serializers.ModelSerializer):
@@ -179,18 +180,11 @@ class FilmSerializer(serializers.ModelSerializer):
         return film
     
     def update(self, instance, validated_data):
-        country_objects = validated_data.pop(
-            "country_objects",
-            None,
-        )
+        country_objects = validated_data.pop("country_objects", None)
 
         proposition_data = {}
 
-        for field in [
-            "proposer",
-            "theme",
-            "date_watched",
-        ]:
+        for field in ["proposer", "theme", "date_watched", ]:
             if field in validated_data:
                 proposition_data[field] = validated_data.pop(field)
 

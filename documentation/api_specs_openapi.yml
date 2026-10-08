@@ -1,0 +1,737 @@
+openapi: '3.0.0'
+info:
+  title: Film API
+  version: 1.0.0
+  description: |
+    OpenAPI specification for the Django REST Framework API.
+
+    The API uses Django session authentication. Authenticated unsafe
+    requests also require a valid CSRF token when using DRF's
+    SessionAuthentication.
+
+servers:
+  - url: /api
+
+tags:
+  - name: Authentication
+  - name: Films
+  - name: Ratings
+
+paths:
+  /auth/login/:
+    post:
+      tags: [Authentication]
+      summary: Log in
+      description: Authenticates a user and creates a Django session.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid credentials, missing fields, or inactive account.
+
+  /auth/logout/:
+    post:
+      tags: [Authentication]
+      summary: Log out
+      description: Logs out the currently authenticated user.
+      security:
+        - sessionAuth: []
+        - csrfAuth: []
+      responses:
+        '204':
+          description: Logout successful. No response body.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/me/:
+    get:
+      tags: [Authentication]
+      summary: Get current user
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Current authenticated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/csrf/:
+    get:
+      tags: [Authentication]
+      summary: Get CSRF token
+      description: Returns a Django CSRF token for state-changing requests.
+      security: []
+      responses:
+        '200':
+          description: CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+
+  /films/:
+    get:
+      tags: [Films]
+      summary: List films
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: List of films.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FilmResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Films]
+      summary: Create film
+      description: |
+        Creates a film and its related proposition in one transaction.
+        The ordinal number is generated automatically.
+      security:
+        - sessionAuth: []
+          csrfAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FilmCreateRequest'
+      responses:
+        '201':
+          description: Film created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilmResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /films/{id}/:
+    parameters:
+      - $ref: '#/components/parameters/FilmId'
+
+    get:
+      tags: [Films]
+      summary: Get film
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Film details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilmResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Films]
+      summary: Replace film
+      description: Replaces the writable film and proposition data.
+      security:
+        - sessionAuth: []
+          csrfAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FilmUpdateRequest'
+      responses:
+        '200':
+          description: Film updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilmResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Films]
+      summary: Partially update film
+      description: |
+        Partially updates film and proposition data.
+
+        If countries is supplied, the existing film-country relationships
+        are replaced. If countries is omitted, existing relationships remain
+        unchanged.
+
+        theme may explicitly be set to null.
+      security:
+        - sessionAuth: []
+          csrfAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FilmPatchRequest'
+      responses:
+        '200':
+          description: Film updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilmResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ratings/:
+    post:
+      tags: [Ratings]
+      summary: Create rating
+      description: |
+        Creates a new rating for the authenticated user's proposer.
+
+        The rater is determined from the authenticated user and cannot be
+        selected by the client. Each proposer can have at most one rating
+        for a given film.
+      security:
+        - sessionAuth: []
+          csrfAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingCreateRequest'
+      responses:
+        '201':
+          description: Rating created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rating'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /ratings/{film_id}/:
+    parameters:
+      - name: film_id
+        in: path
+        required: true
+        description: ID of the film whose rating belongs to the current user.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    patch:
+      tags: [Ratings]
+      summary: Update current user's rating for a film
+      description: |
+        Updates the authenticated user's rating for the specified film.
+
+        The lookup is restricted to ratings belonging to the authenticated
+        user's proposer. Consequently, another user's rating is not exposed
+        through this endpoint and results in 404.
+      security:
+        - sessionAuth: []
+          csrfAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingPatchRequest'
+      responses:
+        '200':
+          description: Rating updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rating'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ratings/me/:
+    get:
+      tags: [Ratings]
+      summary: List current user's ratings
+      description: Returns only ratings belonging to the authenticated user.
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Current user's ratings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyRating'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: Django session authentication cookie.
+
+    csrfAuth:
+      type: apiKey
+      in: header
+      name: X-CSRFToken
+      description: Django CSRF token required for unsafe requests using SessionAuthentication.
+
+  parameters:
+    FilmId:
+      name: id
+      in: path
+      required: true
+      description: Film database ID.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: Invalid request data.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+
+    Unauthorized:
+      description: Authentication is required.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+
+    NotFound:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+          writeOnly: true
+
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - first_name
+        - last_name
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        username:
+          type: string
+        first_name:
+          type: string
+          nullable: true
+          description: First name from the associated Proposer.
+        last_name:
+          type: string
+          nullable: true
+          description: Last name from the associated Proposer.
+
+    CsrfToken:
+      type: object
+      required:
+        - csrfToken
+      properties:
+        csrfToken:
+          type: string
+
+    Country:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+
+    Proposer:
+      type: object
+      required:
+        - id
+        - first_name
+        - last_name
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        first_name:
+          type: string
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+
+    Theme:
+      type: object
+      required:
+        - id
+        - name
+        - year
+        - month
+        - description
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        year:
+          type: integer
+          minimum: 1
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        description:
+          type: string
+      description: |
+        The combination of year and month is unique.
+
+    FilmCreateRequest:
+      type: object
+      required:
+        - name_croatian
+        - name_original
+        - director
+        - short_film
+        - release_year
+        - length_minutes
+        - proposer
+        - date_watched
+      properties:
+        name_croatian:
+          type: string
+          maxLength: 255
+        name_original:
+          type: string
+          maxLength: 255
+        director:
+          type: string
+          maxLength: 255
+        short_film:
+          type: boolean
+        title_spoken:
+          type: boolean
+          nullable: true
+        release_year:
+          type: integer
+          minimum: 1
+        length_minutes:
+          type: integer
+          minimum: 1
+        rating_imdb:
+          type: string
+          pattern: '^(10|[1-9])(\.[0-9])?$'
+          nullable: true
+          description: Decimal value from 1.0 to 10.0 with one decimal place.
+          example: "8.2"
+        rating_letterboxd:
+          type: string
+          pattern: '^[0-4]\.[05]|5\.0$'
+          nullable: true
+          description: Decimal value from 0.5 to 5.0 with one decimal place.
+          example: "4.1"
+        countries:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+          description: IDs of existing countries. Optional.
+        proposer:
+          type: integer
+          format: int64
+          minimum: 1
+          description: ID of an existing Proposer.
+        theme:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: ID of an existing Theme, or null.
+        date_watched:
+          type: string
+          format: date
+      additionalProperties: false
+
+    FilmUpdateRequest:
+      allOf:
+        - $ref: '#/components/schemas/FilmCreateRequest'
+
+    FilmPatchRequest:
+      type: object
+      properties:
+        name_croatian:
+          type: string
+          maxLength: 255
+        name_original:
+          type: string
+          maxLength: 255
+        director:
+          type: string
+          maxLength: 255
+        short_film:
+          type: boolean
+        title_spoken:
+          type: boolean
+          nullable: true
+        release_year:
+          type: integer
+          minimum: 1
+        length_minutes:
+          type: integer
+          minimum: 1
+        rating_imdb:
+          type: string
+          pattern: '^(10|[1-9])(\.[0-9])?$'
+          nullable: true
+          description: Decimal value from 1.0 to 10.0 with one decimal place.
+        rating_letterboxd:
+          type: string
+          pattern: '^[0-4]\.[05]|5\.0$'
+          nullable: true
+          description: Decimal value from 0.5 to 5.0 with one decimal place.
+        countries:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+          description: Replaces all existing film-country relationships.
+        proposer:
+          type: integer
+          format: int64
+          minimum: 1
+        theme:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        date_watched:
+          type: string
+          format: date
+      additionalProperties: false
+
+    FilmResponse:
+      type: object
+      required:
+        - id
+        - ordinal_number
+        - name_croatian
+        - name_original
+        - director
+        - short_film
+        - release_year
+        - length_minutes
+        - countries
+        - proposer
+        - theme
+        - date_watched
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        ordinal_number:
+          type: integer
+          minimum: 1
+          readOnly: true
+        name_croatian:
+          type: string
+          maxLength: 255
+        name_original:
+          type: string
+          maxLength: 255
+        director:
+          type: string
+          maxLength: 255
+        short_film:
+          type: boolean
+        title_spoken:
+          type: boolean
+          nullable: true
+        release_year:
+          type: integer
+          minimum: 1
+        length_minutes:
+          type: integer
+          minimum: 1
+        rating_imdb:
+          type: string
+          nullable: true
+          description: Decimal value from 1.0 to 10.0 with one decimal place.
+          example: "8.2"
+        rating_letterboxd:
+          type: string
+          nullable: true
+          description: Decimal value from 0.5 to 5.0 with one decimal place.
+          example: "4.1"
+        countries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Country'
+        proposer:
+          $ref: '#/components/schemas/Proposer'
+        theme:
+          allOf:
+            - $ref: '#/components/schemas/Theme'
+          nullable: true
+        date_watched:
+          type: string
+          format: date
+
+    RatingCreateRequest:
+      type: object
+      required:
+        - film
+        - rating
+      properties:
+        film:
+          type: integer
+          format: int64
+          minimum: 1
+          description: ID of an existing film.
+        rating:
+          $ref: '#/components/schemas/RatingValue'
+      additionalProperties: false
+
+    RatingPatchRequest:
+      type: object
+      properties:
+        film:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Film ID. Optional because the endpoint already identifies the film.
+        rating:
+          $ref: '#/components/schemas/RatingValue'
+      additionalProperties: false
+
+    Rating:
+      type: object
+      required:
+        - id
+        - film
+        - rating
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        film:
+          type: integer
+          format: int64
+          minimum: 1
+        rating:
+          $ref: '#/components/schemas/RatingValue'
+
+    MyRating:
+      type: object
+      required:
+        - id
+        - film
+        - name_croatian
+        - rating
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        film:
+          type: integer
+          format: int64
+          minimum: 1
+        name_croatian:
+          type: string
+          readOnly: true
+        rating:
+          $ref: '#/components/schemas/RatingValue'
+
+    RatingValue:
+      type: string
+      pattern: '^(0\.[5]|[1-4](\.[0-9])?|5(\.0)?)$'
+      description: |
+        Rating from 0.5 to 5.0 inclusive, represented with one decimal place.
+      example: "4.5"
+
+    ValidationError:
+      type: object
+      additionalProperties:
+        oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string

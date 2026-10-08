@@ -5,12 +5,10 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from data.models import (
-    Country,
     Film,
     Proposition,
     Proposer,
     Rating,
-    Theme,
 )
 
 User = get_user_model()
@@ -62,7 +60,8 @@ class RatingTests(APITestCase):
         )
 
         self.url = "/api/ratings/"
-        self.my_ratings_url = "/api/my-ratings/"
+        self.update_url = f"/api/ratings/{self.film.id}/"
+        self.my_ratings_url = "/api/ratings/me/"
 
     def test_anonymous_user_cannot_rate(self):
         response = self.client.post(
@@ -84,7 +83,7 @@ class RatingTests(APITestCase):
             0,
         )
 
-    def test_authenticated_user_can_rate(self):
+    def test_authenticated_user_can_create_rating(self):
         self.client.force_authenticate(
             user=self.user,
         )
@@ -176,34 +175,27 @@ class RatingTests(APITestCase):
             self.user_proposer,
         )
 
-    def test_rating_same_user_and_film_updates_existing_rating(self):
-        self.client.force_authenticate(user=self.user)
-
-        first_response = self.client.post(
-            self.url,
-            {
-                "film": self.film.id,
-                "rating": "3.5",
-            },
-            format="json",
+    def test_user_can_update_their_existing_rating(self):
+        self.client.force_authenticate(
+            user=self.user,
         )
 
-        self.assertEqual(
-            first_response.status_code,
-            status.HTTP_201_CREATED,
+        Rating.objects.create(
+            rater=self.user_proposer,
+            film=self.film,
+            rating="3.5",
         )
 
-        second_response = self.client.post(
-            self.url,
+        response = self.client.patch(
+            self.update_url,
             {
-                "film": self.film.id,
                 "rating": "4.5",
             },
             format="json",
         )
 
         self.assertEqual(
-            second_response.status_code,
+            response.status_code,
             status.HTTP_200_OK,
         )
 
@@ -222,10 +214,44 @@ class RatingTests(APITestCase):
             Decimal("4.5"),
         )
 
+    def test_user_cannot_update_another_users_rating(self):
+        self.client.force_authenticate(
+            user=self.user,
+        )
 
+        Rating.objects.create(
+            rater=self.other_proposer,
+            film=self.film,
+            rating="3.0",
+        )
+
+        response = self.client.patch(
+            self.update_url,
+            {
+                "rating": "5.0",
+            },
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        rating = Rating.objects.get(
+            rater=self.other_proposer,
+            film=self.film,
+        )
+
+        self.assertEqual(
+            rating.rating,
+            Decimal("3.0"),
+        )
 
     def test_rating_below_minimum_is_rejected(self):
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(
+            user=self.user,
+        )
 
         response = self.client.post(
             self.url,
@@ -246,9 +272,10 @@ class RatingTests(APITestCase):
             0,
         )
 
-
     def test_rating_above_maximum_is_rejected(self):
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(
+            user=self.user,
+        )
 
         response = self.client.post(
             self.url,
@@ -269,9 +296,10 @@ class RatingTests(APITestCase):
             0,
         )
 
-
     def test_rating_can_use_any_one_decimal_value_in_range(self):
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(
+            user=self.user,
+        )
 
         response = self.client.post(
             self.url,
@@ -298,7 +326,9 @@ class RatingTests(APITestCase):
         )
 
     def test_user_can_see_only_their_own_ratings(self):
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(
+            user=self.user,
+        )
 
         Rating.objects.create(
             rater=self.user_proposer,

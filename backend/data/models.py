@@ -1,5 +1,4 @@
 from decimal import Decimal
-
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -42,6 +41,7 @@ class Film(models.Model):
             MaxValueValidator(10),
         ],
     )
+
     rating_letterboxd = models.DecimalField(
         max_digits=2,
         decimal_places=1,
@@ -63,10 +63,7 @@ class Film(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(rating_letterboxd__isnull=True)
-                | (
-                    Q(rating_letterboxd__gte=0.5)
-                    & Q(rating_letterboxd__lte=5)
-                ),
+                | (Q(rating_letterboxd__gte=0.5) & Q(rating_letterboxd__lte=5)),
                 name="film_letterboxd_rating_0_5",
             ),
         ]
@@ -74,9 +71,8 @@ class Film(models.Model):
     def __str__(self):
         return f"{self.ordinal_number}. {self.name_croatian}"
 
-
 class Country(models.Model):
-    name = models.CharField(max_length=150)
+    name = models.CharField(max_length=150, unique=True)
 
     class Meta:
         ordering = ["name"]
@@ -130,6 +126,10 @@ class Theme(models.Model):
             models.CheckConstraint(
                 condition=Q(month__gte=1) & Q(month__lte=12),
                 name="theme_month_1_12",
+            ),
+            models.UniqueConstraint(
+                fields=["year", "month"],
+                name="unique_theme_year_month",
             ),
         ]
 
@@ -203,6 +203,7 @@ class Rating(models.Model):
 class Law(models.Model):
     name = models.CharField(max_length=255)
     text = models.TextField()
+    law_date = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -224,12 +225,12 @@ class Lawsuit(models.Model):
     defendant = models.ForeignKey(
         Proposer,
         on_delete=models.PROTECT,
-        related_name="lawsuits",
+        related_name="lawsuit",
     )
     broken_law = models.ForeignKey(
         Law,
         on_delete=models.PROTECT,
-        related_name="lawsuits",
+        related_name="lawsuit",
     )
     judgement = models.CharField(
         max_length=10,
@@ -240,7 +241,7 @@ class Lawsuit(models.Model):
         max_length=10,
         choices=SentenceStatus.choices,
     )
-    crime_date = models.DateTimeField()
+    crime_date = models.DateField()
 
     class Meta:
         ordering = ["-crime_date"]

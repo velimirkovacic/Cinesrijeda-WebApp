@@ -13,21 +13,6 @@ from .models import (
 )
 
 
-@admin.register(Proposer)
-class ProposerAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "first_name",
-        "last_name",
-        "user",
-    )
-    search_fields = (
-        "first_name",
-        "last_name",
-        "user__username",
-    )
-    ordering = ("last_name", "first_name")
-
 class FilmCountryInline(admin.TabularInline):
     model = FilmCountry
     extra = 1
@@ -39,6 +24,21 @@ class RatingInline(admin.TabularInline):
 class PropositionInline(admin.TabularInline):
     model = Proposition
     extra = 1
+
+
+@admin.register(Proposer)
+class ProposerAdmin(admin.ModelAdmin):
+    list_display = (
+        "first_name",
+        "last_name",
+        "user",
+    )
+    search_fields = (
+        "first_name",
+        "last_name",
+        "user__username",
+    )
+    ordering = ("last_name", "first_name")
 
 @admin.register(Film)
 class FilmAdmin(admin.ModelAdmin):
@@ -63,13 +63,13 @@ class FilmAdmin(admin.ModelAdmin):
         "title_spoken",
         "release_year",
     )
+
     ordering = ("ordinal_number",)
     inlines = [FilmCountryInline, RatingInline, PropositionInline]
 
 @admin.register(Country)
 class CountryAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
         "name",
     )
     search_fields = ("name",)
@@ -132,7 +132,6 @@ class PropositionAdmin(admin.ModelAdmin):
     date_hierarchy = "date_watched"
     ordering = ("-date_watched",)
 
-
 @admin.register(Rating)
 class RatingAdmin(admin.ModelAdmin):
     list_display = (
@@ -167,7 +166,6 @@ class LawAdmin(admin.ModelAdmin):
         "text",
     )
     ordering = ("name",)
-
 
 @admin.register(Lawsuit)
 class LawsuitAdmin(admin.ModelAdmin):

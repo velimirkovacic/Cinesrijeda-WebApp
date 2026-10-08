@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -46,8 +48,8 @@ class Film(models.Model):
         null=True,
         blank=True,
         validators=[
-            MinValueValidator(0.5),
-            MaxValueValidator(5),
+            MinValueValidator(Decimal("0.5")),
+            MaxValueValidator(Decimal("5.0")),
         ],
     )
 
@@ -177,8 +179,8 @@ class Rating(models.Model):
         max_digits=2,
         decimal_places=1,
         validators=[
-            MinValueValidator(0),
-            MaxValueValidator(5),
+            MinValueValidator(Decimal("0.5")),
+            MaxValueValidator(Decimal("5.0")),
         ],
     )
 
@@ -189,7 +191,7 @@ class Rating(models.Model):
                 name="unique_rating_per_rater_film",
             ),
             models.CheckConstraint(
-                condition=Q(rating__gte=0) & Q(rating__lte=5),
+                condition=Q(rating__gte=0.5) & Q(rating__lte=5),
                 name="rating_0_5",
             ),
         ]

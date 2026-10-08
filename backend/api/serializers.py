@@ -1,0 +1,289 @@
+from django.contrib.auth import authenticate, get_user_model
+from rest_framework import serializers
+from django.db import transaction
+from data.models import (
+    Country,
+    Film,
+    FilmCountry,
+    Proposition,
+    Proposer,
+    Rating,
+    Theme,
+)
+
+
+User = get_user_model()
+
+class UserSerializer(serializers.ModelSerializer):
+    first_name = serializers.SerializerMethodField()
+    last_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+        ]
+
+    def get_first_name(self, obj):
+        try:
+            return obj.proposer.first_name
+        except Proposer.DoesNotExist:
+            return None
+
+    def get_last_name(self, obj):
+        try:
+            return obj.proposer.last_name
+        except Proposer.DoesNotExist:
+            return None
+
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        user = authenticate(
+            username=attrs["username"],
+            password=attrs["password"],
+        )
+
+        if user is None:
+            raise serializers.ValidationError(
+                "Invalid username or password."
+            )
+
+        if not user.is_active:
+            raise serializers.ValidationError(
+                "This account is inactive."
+            )
+
+        attrs["user"] = user
+        return attrs
+
+
+class CountrySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Country
+        fields = ["id", "name"]
+
+
+class ProposerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Proposer
+        fields = ["id", "first_name", "last_name"]
+
+
+class ThemeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Theme
+        fields = [
+            "id",
+            "name",
+            "year",
+            "month"
+        ]
+
+class FilmSerializer(serializers.ModelSerializer):
+    countries = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Country.objects.all(),
+        source="country_objects",
+        required=False,
+        write_only=True,
+    )
+
+    proposer = serializers.PrimaryKeyRelatedField(
+        queryset=Proposer.objects.all(),
+        write_only=True,
+    )
+
+    theme = serializers.PrimaryKeyRelatedField(
+        queryset=Theme.objects.all(),
+        allow_null=True,
+        required=False,
+        write_only=True,
+    )
+
+    date_watched = serializers.DateField(
+        write_only=True,
+    )
+
+    class Meta:
+        model = Film
+        fields = [
+            "id",
+            "ordinal_number",
+            "name_croatian",
+            "name_original",
+            "director",
+            "short_film",
+            "title_spoken",
+            "release_year",
+            "length_minutes",
+            "rating_imdb",
+            "rating_letterboxd",
+            "countries",
+            "proposer",
+            "theme",
+            "date_watched",
+        ]
+        read_only_fields = [
+            "id",
+            "ordinal_number",
+        ]
+
+    def create(self, validated_data):
+        country_objects = validated_data.pop("country_objects", [])
+        proposer = validated_data.pop("proposer")
+        theme = validated_data.pop("theme", None)
+        date_watched = validated_data.pop("date_watched")
+
+        with transaction.atomic():
+            last_film = (
+                Film.objects
+                .select_for_update()
+                .order_by("-ordinal_number")
+                .first()
+            )
+
+            next_ordinal = (
+                last_film.ordinal_number + 1
+                if last_film
+                else 1
+            )
+
+            film = Film.objects.create(
+                ordinal_number=next_ordinal,
+                **validated_data,
+            )
+
+            FilmCountry.objects.bulk_create(
+                [
+                    FilmCountry(
+                        film=film,
+                        country=country,
+                    )
+                    for country in country_objects
+                ]
+            )
+
+            Proposition.objects.create(
+                proposer=proposer,
+                film=film,
+                theme=theme,
+                date_watched=date_watched,
+            )
+
+        return film
+    
+    def update(self, instance, validated_data):
+        country_objects = validated_data.pop(
+            "country_objects",
+            None,
+        )
+
+        proposition_data = {}
+
+        for field in [
+            "proposer",
+            "theme",
+            "date_watched",
+        ]:
+            if field in validated_data:
+                proposition_data[field] = validated_data.pop(field)
+
+        with transaction.atomic():
+            instance = super().update(
+                instance,
+                validated_data,
+            )
+
+            proposition = instance.proposition
+
+            for field, value in proposition_data.items():
+                setattr(
+                    proposition,
+                    field,
+                    value,
+                )
+
+            if proposition_data:
+                proposition.save(
+                    update_fields=list(
+                        proposition_data.keys()
+                    )
+                )
+
+            if country_objects is not None:
+                FilmCountry.objects.filter(
+                    film=instance,
+                ).delete()
+
+                FilmCountry.objects.bulk_create(
+                    [
+                        FilmCountry(
+                            film=instance,
+                            country=country,
+                        )
+                        for country in country_objects
+                    ]
+                )
+
+        return instance
+
+    
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+
+        proposition = instance.proposition
+
+        data["countries"] = CountrySerializer(
+            [fc.country for fc in instance.film_countries.select_related("country")],
+            many=True,
+        ).data
+
+        data["proposer"] = ProposerSerializer(
+            proposition.proposer
+        ).data
+
+        data["theme"] = (
+            ThemeSerializer(proposition.theme).data
+            if proposition.theme
+            else None
+        )
+
+        data["date_watched"] = proposition.date_watched
+
+        return data
+
+
+class RatingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Rating
+        fields = [
+            "id",
+            "film",
+            "rating",
+        ]
+        read_only_fields = [
+            "id",
+        ]
+
+
+
+class MyRatingSerializer(serializers.ModelSerializer):
+    name_croatian = serializers.CharField(
+        source="film.name_croatian",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Rating
+        fields = [
+            "id",
+            "film",
+            "name_croatian",
+            "rating",
+        ]

@@ -36,6 +36,10 @@ class RatingInline(admin.TabularInline):
     model = Rating
     extra = 0
 
+class PropositionInline(admin.TabularInline):
+    model = Proposition
+    extra = 1
+
 @admin.register(Film)
 class FilmAdmin(admin.ModelAdmin):
     list_display = (
@@ -60,7 +64,7 @@ class FilmAdmin(admin.ModelAdmin):
         "release_year",
     )
     ordering = ("ordinal_number",)
-    inlines = [FilmCountryInline, RatingInline]
+    inlines = [FilmCountryInline, RatingInline, PropositionInline]
 
 @admin.register(Country)
 class CountryAdmin(admin.ModelAdmin):

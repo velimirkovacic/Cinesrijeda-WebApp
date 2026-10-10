@@ -9,7 +9,7 @@ import type {
 } from "../types/api";
 
 const API_BASE = "/api";
-const MEDIA_BASE_URL = "http://127.0.0.1:8000";
+const MEDIA_BASE_URL = "";
 
 // Shared response handling
 async function handleResponse<T>(response: Response): Promise<T> {

@@ -6,3 +6,4 @@ __pycache__/
 .env
 media/
 .env.dev
+.env.prod

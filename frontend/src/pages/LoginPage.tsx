@@ -12,8 +12,13 @@ function LoginPage({ onLogin }: LoginPageProps) {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  
+async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  console.log("LOGIN FORM SUBMITTED");
+  event.preventDefault();
+  console.log("DEFAULT FORM SUBMISSION PREVENTED");
+
+  // Keep the rest of your existing function unchanged.    event.preventDefault();
 
     setError("");
     setIsLoading(true);

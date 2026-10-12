@@ -29,6 +29,8 @@ services:
       start_period: 10s
     networks:
       - prod_internal
+    ports:
+      - "192.168.100.33:5432:5432"
 
   backend:
     image: ghcr.io/velimirkovacic/cinesrijeda-backend:latest

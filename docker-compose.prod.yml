@@ -18,6 +18,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
     volumes:
       - prod_postgres_data:/var/lib/postgresql/data
+      - /opt/cinesrijeda/postgres-tls:/etc/postgresql/tls:ro
     healthcheck:
       test:
         - CMD-SHELL

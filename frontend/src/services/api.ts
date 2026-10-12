@@ -2,7 +2,6 @@
 import type {
   Country,
   Film,
-  MyRating,
   Proposer,
   Theme,
   User,
@@ -14,7 +13,15 @@ const MEDIA_BASE_URL = "";
 // Shared response handling
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+    const body = await response.json().catch(() => null);
+
+    const message =
+      body?.poster?.[0] ??
+      body?.detail ??
+      body?.non_field_errors?.[0] ??
+      `Request failed with status ${response.status}`;
+
+    throw new Error(message);
   }
 
   if (response.status === 204) {
@@ -77,6 +84,7 @@ export function login(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...csrfHeaders(),
     },
     body: JSON.stringify({ username, password }),
   });
@@ -98,10 +106,6 @@ export function getFilm(filmId: number): Promise<Film> {
   return apiRequest<Film>(`/films/${filmId}/`);
 }
 
-// Ratings
-export function getMyRatings(): Promise<MyRating[]> {
-  return apiRequest<MyRating[]>("/ratings/me/");
-}
 
 export function updateRating(
   filmId: number,

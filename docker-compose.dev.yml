@@ -28,6 +28,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.dev}
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
+      EMAIL_HOST: ur-smtp-host
+      EMAIL_PORT: 587
+      EMAIL_HOST_USER: your-email-usernam
+      EMAIL_HOST_PASSWORD: our-email-password
     volumes:
       - ./backend:/app
     depends_on:

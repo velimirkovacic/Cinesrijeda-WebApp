@@ -178,13 +178,19 @@ useEffect(() => {
     );
   }
 
-  function handlePosterChange(file: File | null) {
-    setSelectedPoster(file);
-  }
+function handlePosterChange(file: File | null) {
+  setSelectedPoster(file);
+}
+  
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    if (selectedPoster && selectedPoster.size > 5 * 1024 * 1024) {
+      setError("Slika ne smije biti veća od 5 MB.");
+      return;
+    }
 
     const year = Number(form.release_year);
     const length = Number(form.length_minutes);
@@ -230,6 +236,7 @@ useEffect(() => {
       setError("Odaberite predlagatelja i datum gledanja.");
       return;
     }
+
 
     setSaving(true);
 
@@ -304,11 +311,7 @@ navigate("/", { state: { scrollToTop: true } });
 
       </header>
 
-      {error && (
-        <p className="film-form-error" role="alert">
-          {error}
-        </p>
-      )}
+      
 
       <form className="film-form" onSubmit={handleSubmit}>
         <section className="film-form-section">
@@ -488,7 +491,7 @@ navigate("/", { state: { scrollToTop: true } });
             Odaberite poster
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={(e) =>
                 handlePosterChange(e.target.files?.[0] ?? null)
               }
@@ -589,7 +592,9 @@ navigate("/", { state: { scrollToTop: true } });
     value={form.date_watched}
     onChange={(e) => updateField("date_watched", e.target.value)}
   />
-</label>        </section>
+</label>        
+
+</section>
 
         <div className="film-form-actions">
           <button
@@ -613,6 +618,11 @@ navigate("/", { state: { scrollToTop: true } });
                 : "Dodaj film"}
           </button>
         </div>
+        {error && (
+        <p className="film-form-error" role="alert">
+          {error}
+        </p>
+      )}
       </form>
     </main>
   );

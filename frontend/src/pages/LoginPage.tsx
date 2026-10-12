@@ -14,11 +14,7 @@ function LoginPage({ onLogin }: LoginPageProps) {
 
   
 async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-  console.log("LOGIN FORM SUBMITTED");
-  event.preventDefault();
-  console.log("DEFAULT FORM SUBMISSION PREVENTED");
-
-  // Keep the rest of your existing function unchanged.    event.preventDefault();
+    event.preventDefault();
 
     setError("");
     setIsLoading(true);
@@ -32,12 +28,11 @@ async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
       setIsLoading(false);
     }
   }
-
   return (
     <main className="login-page">
       <section className="login-card">
         <form className="login-form" onSubmit={handleSubmit}>
-          <h1>Cinesrijeda</h1>
+          <h1>Cinesrijeda{import.meta.env.DEV ? " DEV" : ""}</h1>
 
           <div className="form-group">
             <label htmlFor="username">Korisničko ime</label>

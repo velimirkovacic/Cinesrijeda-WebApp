@@ -29,6 +29,7 @@ services:
       start_period: 10s
     networks:
       - prod_internal
+      - db_publish
     ports:
       - "192.168.100.33:5432:5432"
 
@@ -83,6 +84,8 @@ networks:
   prod_internal:
     internal: true
   prod_web:
-
+  db_publish:
+    external: true
+    name: cinesrijeda-prod_db_publish
 
   

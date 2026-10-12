@@ -711,7 +711,7 @@ img {
 
 .user-rating-label {
   color: var(--secondary-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;

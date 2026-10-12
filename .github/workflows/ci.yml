@@ -4,6 +4,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -116,7 +117,7 @@ jobs:
       - backend
       - frontend
       - docker
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
 
     permissions:
       contents: read
@@ -158,3 +159,63 @@ jobs:
           tags: |
             ghcr.io/${{ steps.owner.outputs.value }}/cinesrijeda-frontend:latest
             ghcr.io/${{ steps.owner.outputs.value }}/cinesrijeda-frontend:${{ github.sha }}
+
+
+  deploy:
+    name: Deploy production to Ubuntu
+    runs-on: [self-hosted, linux, x64, cinesrijeda-prod]
+    needs:
+      - publish
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    concurrency:
+      group: cinesrijeda-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy version matching this commit
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          cd /opt/cinesrijeda
+
+          override_file="$(mktemp /tmp/cinesrijeda-deploy.XXXXXX.yml)"
+          trap 'rm -f "$override_file"' EXIT
+
+          cat > "$override_file" <<EOF
+          services:
+            backend:
+              image: ghcr.io/velimirkovacic/cinesrijeda-backend:${IMAGE_TAG}
+            frontend:
+              image: ghcr.io/velimirkovacic/cinesrijeda-frontend:${IMAGE_TAG}
+          EOF
+
+          compose=(docker compose --env-file .env.prod -f docker-compose.prod.yml -f "$override_file")
+
+          "${compose[@]}" pull backend frontend
+          "${compose[@]}" run --rm --no-deps backend python manage.py migrate --noinput
+          "${compose[@]}" up -d --no-deps backend frontend
+
+          for attempt in {1..12}; do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:8081; then
+              echo "Frontend health check passed."
+              exit 0
+            fi
+            echo "Waiting for frontend (attempt $attempt/12)..."
+            sleep 5
+          done
+
+          echo "Frontend health check failed. Recent application logs:"
+          "${compose[@]}" logs --tail=80 backend frontend
+          exit 1

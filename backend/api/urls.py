@@ -14,5 +14,5 @@ urlpatterns = [
     path("themes/", ThemeListView.as_view(), name="theme-list"),
     path("proposers/", ProposerListView.as_view(), name="proposer-list"),
     path("countries/", CountryListView.as_view(), name="country-list"),
-    path("csrf/", CsrfCookie, name="csrf"),
+    path("auth/csrf/", CsrfCookie, name="csrf"),
 ]   

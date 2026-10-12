@@ -12,11 +12,10 @@ import {
   type RatedFilter,
 } from "../utils/filmFilters";
 
-import type { Film, MyRating } from "../types/api";
+import type { Film } from "../types/api";
 
 type CinetekaPageProps = {
   films: Film[];
-  ratings: MyRating[];
   onRatingSaved: () => Promise<void>;
 };
 
@@ -49,7 +48,6 @@ function loadFilters(): SavedFilters {
 
 function CinetekaPage({
   films,
-  ratings,
   onRatingSaved,
 }: CinetekaPageProps) {
 const [initialFilters] = useState(loadFilters);
@@ -122,7 +120,6 @@ useEffect(() => {
     () =>
       filterAndSortFilms(
         films,
-        ratings,
         searchQuery,
         lengthFilter,
         ratedFilter,
@@ -130,7 +127,6 @@ useEffect(() => {
       ),
     [
       films,
-      ratings,
       searchQuery,
       lengthFilter,
       ratedFilter,

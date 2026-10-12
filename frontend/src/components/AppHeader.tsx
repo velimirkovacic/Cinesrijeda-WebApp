@@ -28,7 +28,7 @@ const navigate = useNavigate();
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }}
 >
-  Cinesrijeda
+  Cinesrijeda{import.meta.env.DEV ? " DEV" : ""}
 </Link>
 
         </div>

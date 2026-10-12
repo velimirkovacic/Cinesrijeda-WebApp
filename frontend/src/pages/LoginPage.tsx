@@ -12,7 +12,8 @@ function LoginPage({ onLogin }: LoginPageProps) {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  
+async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
@@ -27,12 +28,11 @@ function LoginPage({ onLogin }: LoginPageProps) {
       setIsLoading(false);
     }
   }
-
   return (
     <main className="login-page">
       <section className="login-card">
         <form className="login-form" onSubmit={handleSubmit}>
-          <h1>Cinesrijeda</h1>
+          <h1>Cinesrijeda{import.meta.env.DEV ? " DEV" : ""}</h1>
 
           <div className="form-group">
             <label htmlFor="username">Korisničko ime</label>

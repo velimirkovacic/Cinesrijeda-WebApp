@@ -2,12 +2,27 @@ from django.contrib.auth import login, logout
 from rest_framework import permissions, status, generics, parsers
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from data.models import Country, Film, Proposer, Rating, Theme
 from .serializers import CountrySerializer, FilmSerializer, MyRatingSerializer, ProposerSerializer, ThemeSerializer
 from .serializers import LoginSerializer, UserSerializer, RatingSerializer
+from django.core.exceptions import ObjectDoesNotExist
+from rest_framework.permissions import BasePermission
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
+class CanReviewPermission(BasePermission):
+    message = "Your account is not allowed to submit ratings."
 
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        try:
+            request.user.proposer
+            return True
+        except ObjectDoesNotExist:
+            return False        
+@method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -23,7 +38,6 @@ class LoginView(APIView):
             status=status.HTTP_200_OK,
         )
 
-
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -37,13 +51,6 @@ class MeView(APIView):
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
-
-class CsrfTokenView(APIView):
-    permission_classes = [permissions.AllowAny]
-
-    def get(self, request):
-        return Response({"csrfToken": get_token(request)})
-
 
 
 class FilmListCreateView(generics.ListCreateAPIView):
@@ -68,16 +75,15 @@ class FilmDetailView(generics.RetrieveUpdateAPIView):
     ]
 class RatingCreateView(generics.CreateAPIView):
     serializer_class = RatingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [CanReviewPermission]
 
     def perform_create(self, serializer):
-        serializer.save(
-            rater=self.request.user.proposer,
-        )
+        serializer.save(rater=self.request.user.proposer)
+
 
 class RatingUpdateView(generics.UpdateAPIView):
     serializer_class = RatingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [CanReviewPermission]
 
     def get_queryset(self):
         return Rating.objects.filter(
@@ -90,15 +96,17 @@ class RatingUpdateView(generics.UpdateAPIView):
             film_id=self.kwargs["film_id"],
         )
 
-    
+
 class MyRatingsView(generics.ListAPIView):
     serializer_class = MyRatingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [CanReviewPermission]
 
     def get_queryset(self):
-        return Rating.objects.filter(rater=self.request.user.proposer).select_related("film")
+        return Rating.objects.filter(
+            rater=self.request.user.proposer,
+        ).select_related("film")
 
-
+    
 class ThemeListView(generics.ListAPIView):
     queryset = Theme.objects.all()
     serializer_class = ThemeSerializer

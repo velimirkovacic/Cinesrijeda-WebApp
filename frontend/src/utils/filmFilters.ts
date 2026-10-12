@@ -1,4 +1,4 @@
-import type { Film, MyRating } from "../types/api";
+import type { Film } from "../types/api";
 
 export type LengthFilter = "all" | "short" | "feature";
 
@@ -63,15 +63,11 @@ function compareRatings(
 
 export function filterAndSortFilms(
   films: Film[],
-  ratings: MyRating[],
   searchQuery: string,
   lengthFilter: LengthFilter,
   ratedFilter: RatedFilter,
   sortBy: FilmSort,
 ): Film[] {
-  // `ratings` is retained for API compatibility; filtering currently uses film.my_rating.
-  void ratings;
-
   const normalizedQuery = normalizeSearchText(searchQuery.trim());
 
   const filtered = films.filter((film) => {

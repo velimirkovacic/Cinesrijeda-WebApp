@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 from django.db import transaction
@@ -15,9 +17,46 @@ from data.models import (
 User = get_user_model()
 
 class RelativeImageField(serializers.ImageField):
+    MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+    MAX_IMAGE_DIMENSION = 6000
+    MAX_IMAGE_PIXELS = 25_000_000
+    ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+
+    default_error_messages = {
+        "file_too_large": "Poster must be 5 MB or smaller.",
+        "invalid_format": "Poster must be a JPEG, PNG, or WebP image.",
+        "image_too_large": "Poster dimensions are too large.",
+    }
+
+    def to_internal_value(self, data):
+        # Check size before asking Django/Pillow to process the image.
+        if hasattr(data, "size") and data.size > self.MAX_FILE_SIZE:
+            self.fail("file_too_large")
+
+        image_file = super().to_internal_value(data)
+
+        # Django's ImageField validates the image and attaches
+        # the decoded image to the uploaded file.
+        image = getattr(image_file, "image", None)
+
+        if image is None or image.format not in self.ALLOWED_FORMATS:
+            self.fail("invalid_format")
+
+        width, height = image.size
+
+        if (
+            width > self.MAX_IMAGE_DIMENSION
+            or height > self.MAX_IMAGE_DIMENSION
+            or width * height > self.MAX_IMAGE_PIXELS
+        ):
+            self.fail("image_too_large")
+
+        return image_file
+
     def to_representation(self, value):
         if not value:
             return None
+
         return value.url
     
 class UserSerializer(serializers.ModelSerializer):
@@ -154,11 +193,14 @@ class FilmSerializer(serializers.ModelSerializer):
         if not request or not request.user.is_authenticated:
             return None
 
-        rating = obj.ratings.filter(
-            rater=request.user.proposer
-        ).values_list("rating", flat=True).first()
+        try:
+            proposer = request.user.proposer
+        except Proposer.DoesNotExist:
+            return None
 
-        return rating
+        return obj.ratings.filter(
+            rater=proposer
+        ).values_list("rating", flat=True).first()
 
     
     def create(self, validated_data):
@@ -290,6 +332,26 @@ class RatingSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
         ]
+
+        def validate_rating(self, value):
+            if value < Decimal("0.5") or value > Decimal("5.0"):
+                raise serializers.ValidationError(
+                    "Rating must be between 0.5 and 5.0."
+                )
+            return value
+
+
+    def validate(self, attrs):
+        if (
+            self.instance is not None
+            and "film" in attrs
+            and attrs["film"] != self.instance.film
+        ):
+            raise serializers.ValidationError({
+                "film": "You cannot change the film associated with an existing rating."
+            })
+
+        return attrs
 
 
 

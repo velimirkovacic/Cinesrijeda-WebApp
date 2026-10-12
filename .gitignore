@@ -2,6 +2,13 @@
 # Python
 # =========================
 
+
+
+*.sql
+*.dump
+*.tar
+
+
 __pycache__/
 *.py[cod]
 *$py.class
@@ -32,6 +39,8 @@ staticfiles/
 # =========================
 
 .env
+.env.dev
+.env.prod
 .env.*
 !.env.example
 

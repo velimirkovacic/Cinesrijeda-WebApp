@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   BrowserRouter,
@@ -17,18 +16,17 @@ import LoginPage from "./pages/LoginPage";
 import {
   getCurrentUser,
   getFilms,
-  getMyRatings,
   logout,
 } from "./services/api";
 
-import type { Film, MyRating, User } from "./types/api";
+import type { Film, User } from "./types/api";
 
 function AppContent() {
   const [user, setUser] = useState<User | null>(null);
   const [films, setFilms] = useState<Film[]>([]);
-  const [ratings, setRatings] = useState<MyRating[]>([]);
   const [checkingSession, setCheckingSession] = useState(true);
   const [loadingApp, setLoadingApp] = useState(true);
+
   // Check whether the user has an active session.
   useEffect(() => {
     let cancelled = false;
@@ -58,27 +56,27 @@ function AppContent() {
     };
   }, []);
 
-  // Fetch catalogue data without updating component state.
+  // Fetch catalogue data.
   const fetchCatalogue = useCallback(async () => {
-    const [films, ratings] = await Promise.all([
-      getFilms(),
-      getMyRatings(),
-    ]);
-
-    return { films, ratings };
+    return getFilms();
   }, []);
 
   // Refresh the catalogue after a film or rating is saved.
   const refreshCatalogue = useCallback(async () => {
-    const { films, ratings } = await fetchCatalogue();
-
-    setFilms(films);
-    setRatings(ratings);
+    const updatedFilms = await fetchCatalogue();
+    setFilms(updatedFilms);
   }, [fetchCatalogue]);
+
+  function handleLogin(user: User) {
+    setLoadingApp(true);
+    setUser(user);
+  }
 
   // Load catalogue data when a user is authenticated.
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
 
     let cancelled = false;
 
@@ -86,11 +84,10 @@ function AppContent() {
       setLoadingApp(true);
 
       try {
-        const { films, ratings } = await fetchCatalogue();
+        const updatedFilms = await fetchCatalogue();
 
         if (!cancelled) {
-          setFilms(films);
-          setRatings(ratings);
+          setFilms(updatedFilms);
         }
       } catch {
         // TODO: Add application-level error handling.
@@ -108,13 +105,14 @@ function AppContent() {
     };
   }, [user, fetchCatalogue]);
 
+
+
   async function handleLogout() {
     try {
       await logout();
     } finally {
       setUser(null);
       setFilms([]);
-      setRatings([]);
     }
   }
 
@@ -123,7 +121,7 @@ function AppContent() {
   }
 
   if (!user) {
-    return <LoginPage onLogin={setUser} />;
+    return <LoginPage onLogin={handleLogin} />;
   }
 
   if (loadingApp) {
@@ -144,7 +142,6 @@ function AppContent() {
           element={
             <CinetekaPage
               films={films}
-              ratings={ratings}
               onRatingSaved={refreshCatalogue}
             />
           }

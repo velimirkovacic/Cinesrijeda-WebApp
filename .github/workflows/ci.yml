@@ -191,7 +191,7 @@ jobs:
           cd /opt/cinesrijeda
 
           override_file="$(mktemp /tmp/cinesrijeda-deploy.XXXXXX.yml)"
-          trap 'rm -f "$override_file"' EXIT
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f "$override_file"' EXIT
 
           cat > "$override_file" <<EOF
           services:

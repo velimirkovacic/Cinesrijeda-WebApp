@@ -10,6 +10,22 @@ import type {
 const API_BASE = "/api";
 const MEDIA_BASE_URL = "";
 
+export async function ensureCsrfCookie(): Promise<string> {
+  await apiRequest<{ detail: string }>("/auth/csrf/", {
+    method: "GET",
+  });
+
+  const token = getCookie("csrftoken");
+
+  if (!token) {
+    throw new Error(
+      "CSRF cookie was not set. Check the Django CSRF endpoint and cookie settings."
+    );
+  }
+
+  return token;
+}
+
 // Shared response handling
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -76,15 +92,17 @@ export function getCurrentUser(): Promise<User> {
   return apiRequest<User>("/auth/me/");
 }
 
-export function login(
+export async function login(
   username: string,
-  password: string,
+  password: string
 ): Promise<User> {
+  const csrfToken = await ensureCsrfCookie();
+
   return apiRequest<User>("/auth/login/", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...csrfHeaders(),
+      "X-CSRFToken": csrfToken,
     },
     body: JSON.stringify({ username, password }),
   });

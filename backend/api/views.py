@@ -10,6 +10,10 @@ from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import BasePermission
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
+from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET
+
 class CanReviewPermission(BasePermission):
     message = "Your account is not allowed to submit ratings."
 
@@ -22,6 +26,14 @@ class CanReviewPermission(BasePermission):
             return True
         except ObjectDoesNotExist:
             return False        
+
+
+
+@require_GET
+@ensure_csrf_cookie
+def CsrfCookie(request):
+    return JsonResponse({"detail": "CSRF cookie set"})
+
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]

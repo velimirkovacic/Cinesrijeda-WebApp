@@ -1,3 +1,0 @@
-provjeriti sigurnost prije releasea
-
-Nabaviti domenu

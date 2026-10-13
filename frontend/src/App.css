@@ -864,7 +864,6 @@ img {
    ========================================================= */
 
 .film-search {
-  position: sticky;
   top: 72px;
   z-index: 90;
   width: 100%;

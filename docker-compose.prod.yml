@@ -74,6 +74,16 @@ services:
       - backend
     networks:
       - prod_web
+  
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cinesrijeda-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env.prod}
+    networks:
+      - prod_web
 
 volumes:
   prod_postgres_data:

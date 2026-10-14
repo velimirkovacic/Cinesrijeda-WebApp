@@ -1,11 +1,12 @@
 from django.urls import path
 
-from .views import ProposerListView, CsrfCookie, ThemeListView, CountryListView, LoginView, LogoutView, MeView, FilmListCreateView, FilmDetailView, MyRatingsView, RatingCreateView, RatingUpdateView
+from .views import ProposerListView, ChangePasswordView, CsrfCookie, ThemeListView, CountryListView, LoginView, LogoutView, MeView, FilmListCreateView, FilmDetailView, MyRatingsView, RatingCreateView, RatingUpdateView
 
 urlpatterns = [
     path("auth/login/", LoginView.as_view(), name="login"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
     path("auth/me/", MeView.as_view(), name="me"),
+    path("auth/change-password/", ChangePasswordView.as_view(), name="change-password"),
     path("films/", FilmListCreateView.as_view(), name="film-list"),
     path("films/<int:pk>/", FilmDetailView.as_view(), name="film-detail"),
     path("ratings/", RatingCreateView.as_view(), name="rating-create"),

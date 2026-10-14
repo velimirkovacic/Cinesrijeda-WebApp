@@ -32,10 +32,13 @@ async function handleResponse<T>(response: Response): Promise<T> {
     const body = await response.json().catch(() => null);
 
     const message =
-      body?.poster?.[0] ??
+      body?.current_password?.[0] ??
+      body?.new_password?.[0] ??
+      body?.confirm_password?.[0] ??
       body?.detail ??
       body?.non_field_errors?.[0] ??
-      `Request failed with status ${response.status}`;
+      body?.poster?.[0] ??
+      `Došlo je do greške (${response.status}). Pokušajte ponovno.`;
 
     throw new Error(message);
   }
@@ -268,4 +271,26 @@ export function getProposers(): Promise<Proposer[]> {
 
 export function getThemes(): Promise<Theme[]> {
   return apiRequest<Theme[]>("/themes/");
+}
+
+
+export type ChangePasswordData = {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
+};
+
+export async function changePassword(
+  data: ChangePasswordData,
+): Promise<{ detail: string }> {
+  const csrfToken = await ensureCsrfCookie();
+
+  return apiRequest<{ detail: string }>("/auth/change-password/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken,
+    },
+    body: JSON.stringify(data),
+  });
 }

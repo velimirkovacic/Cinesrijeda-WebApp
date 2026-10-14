@@ -198,7 +198,6 @@ img {
 }
 
 .app-header {
-  position: sticky;
   top: 0;
   z-index: 100;
   background: var(--card-background);
@@ -1780,4 +1779,259 @@ img {
   display: block;
   margin-top: 6px;
   margin-bottom: 8px;
+}
+
+
+
+/* =========================================================
+   Account settings
+   ========================================================= */
+
+.account-settings-page {
+  width: min(100% - 32px, 900px);
+  margin: 0 auto;
+  padding: 36px 0 64px;
+  color: var(--text);
+}
+
+.account-settings-container {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.account-settings-back {
+  display: inline-block;
+  margin-bottom: 28px;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.account-settings-back:hover {
+  color: var(--accent);
+}
+
+.account-settings-heading {
+  margin-bottom: 28px;
+}
+
+.account-settings-eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.account-settings-heading h1 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.account-settings-heading > p:last-child {
+  margin: 12px 0 0;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+}
+
+.account-settings-card {
+  padding: 24px;
+  background: var(--card-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.account-settings-card-heading {
+  margin-bottom: 24px;
+}
+
+.account-settings-card-heading h2 {
+  margin: 0;
+  padding-bottom: 12px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-settings-card-heading p {
+  margin: 14px 0 0;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+}
+
+.account-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.account-settings-field label {
+  color: var(--secondary-text);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.account-settings-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--input-background);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: 400;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.account-settings-field input::placeholder {
+  color: var(--secondary-text);
+}
+
+.account-settings-field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgb(244 184 96 / 15%);
+}
+
+.account-settings-field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-settings-message {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+
+.account-settings-error {
+  color: var(--error);
+  background: rgb(248 113 113 / 8%);
+  border: 1px solid rgb(248 113 113 / 35%);
+}
+
+.account-settings-success {
+  color: #86efac;
+  background: rgb(134 239 172 / 8%);
+  border: 1px solid rgb(134 239 172 / 35%);
+}
+
+.account-settings-submit {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 4px;
+  padding: 11px 16px;
+  color: #111827;
+  background: var(--accent);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    transform 100ms ease;
+}
+
+.account-settings-submit:hover {
+  background: var(--accent-hover);
+}
+
+.account-settings-submit:active {
+  transform: translateY(1px);
+}
+
+.account-settings-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Clickable initials in the application header */
+
+.app-user-avatar {
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform 100ms ease;
+}
+
+.app-user-avatar:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 0 0 3px rgb(244 184 96 / 15%);
+}
+
+.app-user-avatar:active {
+  transform: scale(0.96);
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+  .account-settings-page {
+    width: calc(100% - 24px);
+    padding: 24px 0 40px;
+  }
+
+  .account-settings-heading h1 {
+    font-size: 32px;
+  }
+
+  .account-settings-card {
+    padding: 18px;
+  }
+
+  .account-settings-card-heading h2 {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-settings-back,
+  .account-settings-field input,
+  .account-settings-submit,
+  .app-user-avatar {
+    transition: none;
+  }
+}
+
+
+.account-settings-user-info {
+  margin-top: 16px;
+}
+
+.account-settings-user-name {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.account-settings-description {
+  margin: 8px 0 0;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
 }

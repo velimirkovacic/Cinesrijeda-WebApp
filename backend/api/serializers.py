@@ -1,5 +1,6 @@
 from decimal import Decimal
-
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 from django.db import transaction
@@ -369,3 +370,49 @@ class MyRatingSerializer(serializers.ModelSerializer):
             "name_croatian",
             "rating",
         ]
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+    new_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+    confirm_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+
+        # Check the current password.
+        if not user.check_password(attrs["current_password"]):
+            raise serializers.ValidationError({
+                "current_password": "Your current password is incorrect."
+            })
+
+        # Require a different password.
+        if attrs["current_password"] == attrs["new_password"]:
+            raise serializers.ValidationError({
+                "new_password": "Your new password must be different."
+            })
+
+        # Check password confirmation.
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": "The passwords do not match."
+            })
+
+        # Apply Django's configured password validators.
+        try:
+            validate_password(attrs["new_password"], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({
+                "new_password": list(exc.messages)
+            })
+
+        return attrs

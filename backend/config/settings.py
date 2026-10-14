@@ -241,6 +241,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "change_password": "5/hour",
+    },
 }
 
 CSRF_TRUSTED_ORIGINS = [

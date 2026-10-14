@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from django.shortcuts import get_object_or_404
 from data.models import Country, Film, Proposer, Rating, Theme
 from .serializers import CountrySerializer, FilmSerializer, MyRatingSerializer, ProposerSerializer, ThemeSerializer
-from .serializers import LoginSerializer, UserSerializer, RatingSerializer
+from .serializers import LoginSerializer, UserSerializer, RatingSerializer, ChangePasswordSerializer
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import BasePermission
 from django.utils.decorators import method_decorator
@@ -13,6 +13,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.http import JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
+from django.contrib.auth import update_session_auth_hash
+from rest_framework.throttling import ScopedRateThrottle
 
 class CanReviewPermission(BasePermission):
     message = "Your account is not allowed to submit ratings."
@@ -133,3 +135,29 @@ class CountryListView(generics.ListAPIView):
     queryset = Country.objects.all()
     serializer_class = CountrySerializer
     permission_classes = [permissions.IsAuthenticated]
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "change_password"
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+
+        request.user.set_password(
+            serializer.validated_data["new_password"]
+        )
+        request.user.save(update_fields=["password"])
+
+        # Keep the current session logged in.
+        update_session_auth_hash(request, request.user)
+
+        return Response(
+            {"detail": "Password updated successfully."},
+            status=status.HTTP_200_OK,
+        )

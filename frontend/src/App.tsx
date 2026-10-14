@@ -12,6 +12,7 @@ import AppHeader from "./components/AppHeader";
 import CinetekaPage from "./pages/CinetekaPage";
 import FilmFormPage from "./pages/FilmFormPage";
 import LoginPage from "./pages/LoginPage";
+import AccountSettingsPage from "./pages/AccountSettingsPage";
 
 import {
   getCurrentUser,
@@ -168,9 +169,16 @@ function AppContent() {
         />
 
         <Route
+          path="/account-settings"
+          element={<AccountSettingsPage user={user} />}
+        />
+
+        <Route
           path="*"
           element={<Navigate to="/" replace />}
         />
+
+
       </Routes>
     </>
   );

@@ -1,13 +1,15 @@
+
 openapi: '3.0.0'
+
 info:
-  title: Film API
-  version: 1.0.0
+  title: Cinesrijeda API
+  version: 1.1.0
   description: |
     OpenAPI specification for the Django REST Framework API.
 
     The API uses Django session authentication. Authenticated unsafe
-    requests also require a valid CSRF token when using DRF's
-    SessionAuthentication.
+    requests require a valid CSRF token when using DRF's
+    SessionAuthentication. Login is also protected by CSRF.
 
 servers:
   - url: /api
@@ -16,14 +18,16 @@ tags:
   - name: Authentication
   - name: Films
   - name: Ratings
+  - name: Reference Data
 
 paths:
   /auth/login/:
     post:
       tags: [Authentication]
       summary: Log in
-      description: Authenticates a user and creates a Django session.
-      security: []
+      description: Authenticates a user and creates a Django session. Requires CSRF protection.
+      security:
+        - csrfAuth: []
       requestBody:
         required: true
         content:
@@ -39,6 +43,12 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           description: Invalid credentials, missing fields, or inactive account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /auth/logout/:
     post:
@@ -47,12 +57,12 @@ paths:
       description: Logs out the currently authenticated user.
       security:
         - sessionAuth: []
-        - csrfAuth: []
+          csrfAuth: []
       responses:
         '204':
           description: Logout successful. No response body.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /auth/me/:
     get:
@@ -67,22 +77,104 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /auth/csrf/:
     get:
       tags: [Authentication]
-      summary: Get CSRF token
-      description: Returns a Django CSRF token for state-changing requests.
+      summary: Set CSRF cookie
+      description: Sets the Django CSRF cookie and returns a confirmation message.
       security: []
       responses:
         '200':
-          description: CSRF token.
+          description: CSRF cookie set.
+          headers:
+            Set-Cookie:
+              description: Sets the csrftoken cookie.
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CsrfToken'
+                type: object
+                required:
+                  - detail
+                properties:
+                  detail:
+                    type: string
+                    example: CSRF cookie set
+
+  /auth/change-password/:
+    post:
+      tags: [Authentication]
+      summary: Change current user's password
+      description: |
+        Changes the password of the currently authenticated user.
+
+        The current password must be correct. The new password must differ
+        from the current password, match the confirmation, and pass the
+        password validators configured in Django.
+
+        The current session remains authenticated after the password changes.
+        Requests are limited by the configured change_password throttle scope.
+      security:
+        - sessionAuth: []
+          csrfAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePasswordResponse'
+              example:
+                detail: Password updated successfully.
+        '400':
+          description: |
+            Invalid request, incorrect current password, reused password,
+            mismatched confirmation, or new password rejected by Django's
+            configured password validators.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeValidationError'
+              examples:
+                incorrectCurrentPassword:
+                  summary: Incorrect current password
+                  value:
+                    current_password:
+                      - Your current password is incorrect.
+                reusedPassword:
+                  summary: New password equals current password
+                  value:
+                    new_password:
+                      - Your new password must be different.
+                mismatchedConfirmation:
+                  summary: Password confirmation mismatch
+                  value:
+                    confirm_password:
+                      - The passwords do not match.
+                invalidNewPassword:
+                  summary: New password fails configured validators
+                  value:
+                    new_password:
+                      - This password is too short.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Password-change rate limit exceeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
 
   /films/:
     get:
@@ -99,8 +191,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/FilmResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
     post:
       tags: [Films]
@@ -117,6 +209,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/FilmCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FilmCreateRequest'
       responses:
         '201':
           description: Film created successfully.
@@ -126,8 +221,8 @@ paths:
                 $ref: '#/components/schemas/FilmResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /films/{id}/:
     parameters:
@@ -145,8 +240,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FilmResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -163,6 +258,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/FilmUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FilmUpdateRequest'
       responses:
         '200':
           description: Film updated successfully.
@@ -172,8 +270,8 @@ paths:
                 $ref: '#/components/schemas/FilmResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -183,11 +281,11 @@ paths:
       description: |
         Partially updates film and proposition data.
 
-        If countries is supplied, the existing film-country relationships
-        are replaced. If countries is omitted, existing relationships remain
+        If countries is supplied, existing film-country relationships are
+        replaced. If countries is omitted, existing relationships remain
         unchanged.
 
-        theme may explicitly be set to null.
+        Theme may explicitly be set to null.
       security:
         - sessionAuth: []
           csrfAuth: []
@@ -195,6 +293,9 @@ paths:
         required: true
         content:
           application/json:
+            schema:
+              $ref: '#/components/schemas/FilmPatchRequest'
+          multipart/form-data:
             schema:
               $ref: '#/components/schemas/FilmPatchRequest'
       responses:
@@ -206,8 +307,8 @@ paths:
                 $ref: '#/components/schemas/FilmResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -216,7 +317,7 @@ paths:
       tags: [Ratings]
       summary: Create rating
       description: |
-        Creates a new rating for the authenticated user's proposer.
+        Creates a rating for the authenticated user's proposer.
 
         The rater is determined from the authenticated user and cannot be
         selected by the client. Each proposer can have at most one rating
@@ -239,8 +340,8 @@ paths:
                 $ref: '#/components/schemas/Rating'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /ratings/{film_id}/:
     parameters:
@@ -260,8 +361,8 @@ paths:
         Updates the authenticated user's rating for the specified film.
 
         The lookup is restricted to ratings belonging to the authenticated
-        user's proposer. Consequently, another user's rating is not exposed
-        through this endpoint and results in 404.
+        user's proposer. Another user's rating is not exposed through this
+        endpoint and results in 404.
       security:
         - sessionAuth: []
           csrfAuth: []
@@ -280,8 +381,8 @@ paths:
                 $ref: '#/components/schemas/Rating'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -289,7 +390,7 @@ paths:
     get:
       tags: [Ratings]
       summary: List current user's ratings
-      description: Returns only ratings belonging to the authenticated user.
+      description: Returns only ratings belonging to the authenticated user's proposer.
       security:
         - sessionAuth: []
       responses:
@@ -301,8 +402,62 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/MyRating'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /themes/:
+    get:
+      tags: [Reference Data]
+      summary: List themes
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: List of themes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Theme'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /proposers/:
+    get:
+      tags: [Reference Data]
+      summary: List proposers
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: List of proposers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Proposer'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /countries/:
+    get:
+      tags: [Reference Data]
+      summary: List countries
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: List of countries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Country'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -316,7 +471,7 @@ components:
       type: apiKey
       in: header
       name: X-CSRFToken
-      description: Django CSRF token required for unsafe requests using SessionAuthentication.
+      description: Django CSRF token required for unsafe requests.
 
   parameters:
     FilmId:
@@ -337,8 +492,10 @@ components:
           schema:
             $ref: '#/components/schemas/ValidationError'
 
-    Unauthorized:
-      description: Authentication is required.
+    Forbidden:
+      description: |
+        Permission denied. May occur when authentication, CSRF verification,
+        or the endpoint's permission checks fail.
       content:
         application/json:
           schema:
@@ -366,6 +523,7 @@ components:
           type: string
           format: password
           writeOnly: true
+      additionalProperties: false
 
     User:
       type: object
@@ -390,13 +548,73 @@ components:
           nullable: true
           description: Last name from the associated Proposer.
 
-    CsrfToken:
+    ChangePasswordRequest:
       type: object
       required:
-        - csrfToken
+        - current_password
+        - new_password
+        - confirm_password
       properties:
-        csrfToken:
+        current_password:
           type: string
+          format: password
+          writeOnly: true
+          description: The user's current password.
+        new_password:
+          type: string
+          format: password
+          writeOnly: true
+          description: |
+            Must differ from the current password and satisfy Django's
+            configured password validators.
+        confirm_password:
+          type: string
+          format: password
+          writeOnly: true
+          description: Must match new_password.
+      additionalProperties: false
+
+    ChangePasswordResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          example: Password updated successfully.
+
+    PasswordChangeValidationError:
+      type: object
+      description: Field-level password validation errors.
+      properties:
+        current_password:
+          type: array
+          items:
+            type: string
+          example:
+            - Your current password is incorrect.
+        new_password:
+          type: array
+          items:
+            type: string
+          example:
+            - Your new password must be different.
+        confirm_password:
+          type: array
+          items:
+            type: string
+          example:
+            - The passwords do not match.
+        non_field_errors:
+          type: array
+          items:
+            type: string
+      additionalProperties:
+        oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
 
     Country:
       type: object
@@ -455,8 +673,7 @@ components:
           maximum: 12
         description:
           type: string
-      description: |
-        The combination of year and month is unique.
+      description: The combination of year and month is unique.
 
     FilmCreateRequest:
       type: object
@@ -498,10 +715,14 @@ components:
           example: "8.2"
         rating_letterboxd:
           type: string
-          pattern: '^[0-4]\.[05]|5\.0$'
+          pattern: '^([0-4](\.[05])?|5\.0)$'
           nullable: true
-          description: Decimal value from 0.5 to 5.0 with one decimal place.
-          example: "4.1"
+          description: Decimal value from 0.0 to 5.0 in half-star increments.
+          example: "4.0"
+        poster:
+          type: string
+          format: binary
+          description: JPEG, PNG, or WebP image up to 5 MB.
         countries:
           type: array
           items:
@@ -560,9 +781,14 @@ components:
           description: Decimal value from 1.0 to 10.0 with one decimal place.
         rating_letterboxd:
           type: string
-          pattern: '^[0-4]\.[05]|5\.0$'
+          pattern: '^([0-4](\.[05])?|5\.0)$'
           nullable: true
-          description: Decimal value from 0.5 to 5.0 with one decimal place.
+          description: Decimal value from 0.0 to 5.0 in half-star increments.
+        poster:
+          type: string
+          format: binary
+          nullable: true
+          description: JPEG, PNG, or WebP image up to 5 MB.
         countries:
           type: array
           items:
@@ -594,12 +820,17 @@ components:
         - name_original
         - director
         - short_film
+        - title_spoken
         - release_year
         - length_minutes
+        - rating_imdb
+        - rating_letterboxd
+        - poster
         - countries
         - proposer
         - theme
         - date_watched
+        - my_rating
       properties:
         id:
           type: integer
@@ -637,8 +868,12 @@ components:
         rating_letterboxd:
           type: string
           nullable: true
-          description: Decimal value from 0.5 to 5.0 with one decimal place.
-          example: "4.1"
+          description: Decimal value from 0.0 to 5.0 in half-star increments.
+          example: "4.0"
+        poster:
+          type: string
+          nullable: true
+          description: Relative or absolute URL of the poster.
         countries:
           type: array
           items:
@@ -652,6 +887,10 @@ components:
         date_watched:
           type: string
           format: date
+        my_rating:
+          allOf:
+            - $ref: '#/components/schemas/RatingValue'
+          nullable: true
 
     RatingCreateRequest:
       type: object
@@ -722,9 +961,8 @@ components:
 
     RatingValue:
       type: string
-      pattern: '^(0\.[5]|[1-4](\.[0-9])?|5(\.0)?)$'
-      description: |
-        Rating from 0.5 to 5.0 inclusive, represented with one decimal place.
+      pattern: '^(0\.5|[1-4](\.[0-9])?|5(\.0)?)$'
+      description: Rating from 0.5 to 5.0 inclusive, represented with at most one decimal place.
       example: "4.5"
 
     ValidationError:

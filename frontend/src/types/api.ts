@@ -1,8 +1,19 @@
+export type Capabilities = {
+  view_films: boolean;
+  add_films: boolean;
+  edit_films: boolean;
+  delete_films: boolean;
+  rate_films: boolean;
+  view_my_ratings: boolean;
+  change_password: boolean;
+};
+
 export type User = {
   id: number;
   username: string;
   first_name: string | null;
   last_name: string | null;
+  capabilities: Capabilities;
 };
 
 export type Country = {

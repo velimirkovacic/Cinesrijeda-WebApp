@@ -12,10 +12,11 @@ import {
   type RatedFilter,
 } from "../utils/filmFilters";
 
-import type { Film } from "../types/api";
+import type { Film, User } from "../types/api";
 
 type CinetekaPageProps = {
   films: Film[];
+  user: User;
   onRatingSaved: () => Promise<void>;
 };
 
@@ -48,6 +49,7 @@ function loadFilters(): SavedFilters {
 
 function CinetekaPage({
   films,
+  user,
   onRatingSaved,
 }: CinetekaPageProps) {
 const [initialFilters] = useState(loadFilters);
@@ -68,8 +70,8 @@ const [sortBy, setSortBy] = useState<FilmSort>(
 const [searchFocused, setSearchFocused] = useState(false);
 
 
-  const location = useLocation();
-  const navigate = useNavigate();
+const location = useLocation();
+const navigate = useNavigate();
 
 useEffect(() => {
   function handleResetFilters() {
@@ -140,12 +142,14 @@ useEffect(() => {
         <div className="page-heading">
           <h1>Cineteka</h1>
 
-          <button
-            className="primary-button"
-            onClick={() => navigate("/films/new")}
-          >
-            Dodaj film
-          </button>
+              {user.capabilities.add_films && (
+                <button
+                  className="primary-button"
+                  onClick={() => navigate("/films/new")}
+                >
+                  Dodaj film
+                </button>
+              )}
         </div>
 
         <FilmSearch
@@ -159,6 +163,7 @@ useEffect(() => {
           onSortChange={setSortBy}
           searchFocused={searchFocused}
           onSearchFocusedChange={setSearchFocused}
+          canSortByRating={user.capabilities.rate_films}
         />
 
         <section
@@ -171,6 +176,7 @@ useEffect(() => {
               {filteredFilms.map((film) => (
                 <FilmCard
                   key={film.id}
+                  user={user}
                   film={film}
                   userRating={film.my_rating}
                   onRatingSaved={onRatingSaved}

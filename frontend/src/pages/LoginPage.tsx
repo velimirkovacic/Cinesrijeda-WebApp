@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { login } from "../services/api";
+import { guestLogin, login } from "../services/api";
 import type { User } from "../types/api";
 
 type LoginPageProps = {
@@ -11,13 +12,18 @@ function LoginPage({ onLogin }: LoginPageProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingMode, setLoadingMode] = useState<"login" | "guest" | null>(
+    null,
+  );
 
-  
-async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
     setError("");
     setIsLoading(true);
+    setLoadingMode("login");
 
     try {
       const user = await login(username, password);
@@ -26,8 +32,28 @@ async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
       setError("Korisničko ime ili lozinka nisu ispravni.");
     } finally {
       setIsLoading(false);
+      setLoadingMode(null);
     }
   }
+
+  async function handleGuestLogin() {
+    setError("");
+    setIsLoading(true);
+    setLoadingMode("guest");
+
+    try {
+      const user = await guestLogin();
+      onLogin(user);
+    } catch {
+      setError(
+        "Prijava kao gost trenutačno nije moguća. Pokušajte ponovno.",
+      );
+    } finally {
+      setIsLoading(false);
+      setLoadingMode(null);
+    }
+  }
+
   return (
     <main className="login-page">
       <section className="login-card">
@@ -36,7 +62,6 @@ async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 
           <div className="form-group">
             <label htmlFor="username">Korisničko ime</label>
-
             <input
               id="username"
               name="username"
@@ -50,7 +75,6 @@ async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 
           <div className="form-group">
             <label htmlFor="password">Lozinka</label>
-
             <input
               id="password"
               name="password"
@@ -62,14 +86,29 @@ async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
             />
           </div>
 
-          {error && <p className="login-error">{error}</p>}
+          {error && (
+            <p className="login-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
             className="login-button"
             disabled={isLoading}
           >
-            {isLoading ? "Prijava..." : "Prijava"}
+            {loadingMode === "login" ? "Prijava..." : "Prijava"}
+          </button>
+
+          <button
+            type="button"
+            className="login-button guest-login-button"
+            disabled={isLoading}
+            onClick={handleGuestLogin}
+          >
+            {loadingMode === "guest"
+              ? "Prijava kao gost..."
+              : "Nastavi kao gost"}
           </button>
         </form>
       </section>

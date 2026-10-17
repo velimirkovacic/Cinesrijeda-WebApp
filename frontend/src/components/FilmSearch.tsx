@@ -14,11 +14,15 @@ type FilmSearchProps = {
   ratedFilter: RatedFilter;
   onRatedFilterChange: (value: RatedFilter) => void;
 
+  canSortByRating: boolean;
+
   sortBy: FilmSort;
   onSortChange: (value: FilmSort) => void;
 
-searchFocused: boolean;
-onSearchFocusedChange: (focused: boolean) => void;};
+  searchFocused: boolean;
+  onSearchFocusedChange: (focused: boolean) => void;
+
+};
 
 function FilmSearch({
   query,
@@ -26,6 +30,7 @@ function FilmSearch({
   lengthFilter,
   onLengthFilterChange,
   ratedFilter,
+  canSortByRating,
   onRatedFilterChange,
   sortBy,
   onSortChange,
@@ -86,36 +91,37 @@ onSearchFocusedChange,
             </button>
           </div>
         </div>
+          {canSortByRating && (
+            <div className="film-filter">
+              <span>Ocijenjeno</span>
 
-        <div className="film-filter">
-          <span>Ocijenjeno</span>
+              <div className="film-filter-options">
+                <button
+                  type="button"
+                  className={ratedFilter === "rated" ? "active" : ""}
+                  onClick={() => onRatedFilterChange("rated")}
+                >
+                  Da
+                </button>
 
-          <div className="film-filter-options">
-            <button
-              type="button"
-              className={ratedFilter === "rated" ? "active" : ""}
-              onClick={() => onRatedFilterChange("rated")}
-            >
-              Da
-            </button>
+                <button
+                  type="button"
+                  className={ratedFilter === "unrated" ? "active" : ""}
+                  onClick={() => onRatedFilterChange("unrated")}
+                >
+                  Ne
+                </button>
 
-            <button
-              type="button"
-              className={ratedFilter === "unrated" ? "active" : ""}
-              onClick={() => onRatedFilterChange("unrated")}
-            >
-              Ne
-            </button>
-
-            <button
-              type="button"
-              className={ratedFilter === "all" ? "active" : ""}
-              onClick={() => onRatedFilterChange("all")}
-            >
-              Svi
-            </button>
-          </div>
-        </div>
+                <button
+                  type="button"
+                  className={ratedFilter === "all" ? "active" : ""}
+                  onClick={() => onRatedFilterChange("all")}
+                >
+                  Svi
+                </button>
+              </div>
+            </div>
+          )}
 
         <div className="film-filter">
           <span>Poredaj</span>
@@ -145,21 +151,25 @@ onSearchFocusedChange,
               Najstariji
             </button>
 
-            <button
-              type="button"
-              className={sortBy === "rating-desc" ? "active" : ""}
-              onClick={() => onSortChange("rating-desc")}
-            >
-              Ocjena ↓
-            </button>
+            {canSortByRating && (
+              <>
+                <button
+                  type="button"
+                  className={sortBy === "rating-desc" ? "active" : ""}
+                  onClick={() => onSortChange("rating-desc")}
+                >
+                  Ocjena ↓
+                </button>
 
-            <button
-              type="button"
-              className={sortBy === "rating-asc" ? "active" : ""}
-              onClick={() => onSortChange("rating-asc")}
-            >
-              Ocjena ↑
-            </button>
+                <button
+                  type="button"
+                  className={sortBy === "rating-asc" ? "active" : ""}
+                  onClick={() => onSortChange("rating-asc")}
+                >
+                  Ocjena ↑
+                </button>
+              </>
+            )}          
           </div>
         </div>
       </div>

@@ -4,6 +4,12 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
+from django.contrib.auth.models import Group
+
+from django.contrib.auth.models import Group, Permission
+from django.contrib.contenttypes.models import ContentType
+from data.models import Film, Rating
+
 
 from data.models import (
     Country,
@@ -19,27 +25,49 @@ User = get_user_model()
 
 class FilmEditTests(APITestCase):
     def setUp(self):
+        proposer_group, _ = Group.objects.get_or_create(name="Proposer")
+
+        for model, actions in [
+            (Film, ["add_film", "change_film"]),
+            (Rating, ["add_rating", "change_rating"]),
+        ]:
+            content_type = ContentType.objects.get_for_model(model)
+            perms = Permission.objects.filter(
+                content_type=content_type,
+                codename__in=actions,
+            )
+            proposer_group.permissions.add(*perms)
+
         self.user = User.objects.create_user(
             username="marko",
             password="password123",
         )
+
+
 
         self.other_user = User.objects.create_user(
             username="ana",
             password="password123",
         )
 
+
         self.user_proposer = Proposer.objects.create(
             user=self.user,
             first_name="Marko",
             last_name="Markovic",
         )
+        
+
 
         self.other_proposer = Proposer.objects.create(
             user=self.other_user,
             first_name="Ana",
             last_name="Anic",
         )
+
+        self.user.groups.add(proposer_group)
+        self.other_user.groups.add(proposer_group)
+        
 
         self.croatia = Country.objects.create(
             name="Croatia",

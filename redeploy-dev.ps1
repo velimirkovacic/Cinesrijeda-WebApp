@@ -1,4 +1,3 @@
-
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = $PSScriptRoot
@@ -21,6 +20,10 @@ if ($LASTEXITCODE -ne 0) { throw "Dev Compose validation failed." }
 Write-Host "`n=== Rebuilding and redeploying dev ===" -ForegroundColor Cyan
 docker compose --env-file $EnvFile -f $ComposeFile up -d --build
 if ($LASTEXITCODE -ne 0) { throw "Dev redeploy failed." }
+
+Write-Host "`n=== Restarting frontend ===" -ForegroundColor Cyan
+docker compose --env-file $EnvFile -f $ComposeFile restart frontend
+if ($LASTEXITCODE -ne 0) { throw "Frontend restart failed." }
 
 Write-Host "`n=== Dev container status ===" -ForegroundColor Cyan
 docker compose --env-file $EnvFile -f $ComposeFile ps

@@ -1,4 +1,4 @@
-import type { Film } from "../types/api";
+import type { Film, User } from "../types/api";
 import FilmCoverPlaceholder from "./FilmCoverPlaceholder";
 import UserRating from "./UserRating";
 import { getPosterUrl } from "../services/api";
@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 type FilmCardProps = {
   film: Film;
+  user: User;
   userRating?: string | number | null;
   onRatingSaved: () => Promise<void>;
 };
@@ -39,6 +40,7 @@ function formatDate(dateString: string) {
 
 function FilmCard({
   film,
+  user,
   userRating,
   onRatingSaved,
 }: FilmCardProps) {  const viewingStatus = getViewingStatus(film.date_watched);
@@ -90,14 +92,14 @@ function FilmCard({
             <p className="film-original-title">{film.name_original}</p>
           </div>
 
-          <button
-            type="button"
-            className="edit-button film-edit-button"
-            aria-label="Uredi film"
-            title="Uredi film"
-onClick={() => {
-  navigate(`/films/${film.id}/edit`);
-}}          >
+          {user.capabilities.edit_films && (
+            <button
+              type="button"
+              className="edit-button film-edit-button"
+              aria-label="Uredi film"
+              title="Uredi film"
+              onClick={() => navigate(`/films/${film.id}/edit`)}
+            >
             <svg
               width="16"
               height="16"
@@ -113,6 +115,7 @@ onClick={() => {
               <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
             </svg>
           </button>
+          )}
         </div>
       </div>
 
@@ -130,11 +133,13 @@ onClick={() => {
           )}
         </div>
 
-      <UserRating
-        filmId={film.id}
-        rating={rating}
-        onRatingSaved={onRatingSaved}
-      />
+      {user.capabilities.rate_films && (
+        <UserRating
+          filmId={film.id}
+          rating={rating}
+          onRatingSaved={onRatingSaved}
+        />
+      )}
       </div>
     </article>
   );

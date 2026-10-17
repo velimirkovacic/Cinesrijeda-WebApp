@@ -45,7 +45,9 @@
 *::after {
   box-sizing: border-box;
 }
-
+html {
+  scrollbar-gutter: stable;
+}
 html,
 body,
 #root {
@@ -2034,4 +2036,26 @@ img {
   color: var(--secondary-text);
   font-size: var(--font-size-base);
   line-height: 1.6;
+}
+
+/* Secondary guest login button */
+.guest-login-button {
+  color: var(--secondary-text);
+  background: transparent;
+  border: 1px solid var(--border);
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform 100ms ease;
+}
+
+.guest-login-button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--input-background);
+  border-color: var(--border-hover);
+}
+
+.guest-login-button:active:not(:disabled) {
+  transform: translateY(1px);
 }

@@ -34,11 +34,14 @@ services:
       EMAIL_PORT: 587
       EMAIL_HOST_USER: your-email-usernam
       EMAIL_HOST_PASSWORD: our-email-password
+      GUEST_USERNAME: guest
     volumes:
       - ./backend:/app
     depends_on:
       db:
         condition: service_healthy
+    ports:
+        - "127.0.0.1:8000:8000"
     expose:
       - "8000"
 

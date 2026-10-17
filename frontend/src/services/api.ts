@@ -111,6 +111,18 @@ export async function login(
   });
 }
 
+export async function guestLogin(): Promise<User> {
+  const csrfToken = await ensureCsrfCookie();
+
+  return apiRequest<User>("/auth/guest/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken,
+    },
+  });
+}
+
 export function logout(): Promise<void> {
   return apiRequest<void>("/auth/logout/", {
     method: "POST",
@@ -253,7 +265,7 @@ export function getPosterUrl(
     return null;
   }
 
-  if (/^https?:\/\//i.test(poster)) {
+  if (/^https?:\/\//.test(poster)) {
     return poster;
   }
 

@@ -143,35 +143,55 @@ function AppContent() {
           element={
             <CinetekaPage
               films={films}
+              user={user}
               onRatingSaved={refreshCatalogue}
             />
           }
         />
 
+
         <Route
           path="/films/new"
           element={
-            <FilmFormPage
-              mode="create"
-              onSaved={refreshCatalogue}
-            />
+            user.capabilities.add_films ? (
+              <FilmFormPage
+                mode="create"
+                onSaved={refreshCatalogue}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
           }
         />
+
+
 
         <Route
           path="/films/:id/edit"
           element={
-            <FilmFormPage
-              mode="edit"
-              onSaved={refreshCatalogue}
-            />
+            user.capabilities.edit_films ? (
+              <FilmFormPage
+                mode="edit"
+                onSaved={refreshCatalogue}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
           }
         />
 
+
         <Route
           path="/account-settings"
-          element={<AccountSettingsPage user={user} />}
+          element={
+            user.capabilities.change_password ? (
+              <AccountSettingsPage user={user} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
         />
+
 
         <Route
           path="*"

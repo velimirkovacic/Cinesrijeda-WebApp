@@ -50,6 +50,7 @@ services:
       EMAIL_PORT: 587
       EMAIL_HOST_USER: your-email-usernam
       EMAIL_HOST_PASSWORD: our-email-password
+      GUEST_USERNAME: guest
     volumes:
       - prod_media:/app/media
       - prod_static:/app/staticfiles

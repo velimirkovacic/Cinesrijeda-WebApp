@@ -63,6 +63,7 @@ class RelativeImageField(serializers.ImageField):
 class UserSerializer(serializers.ModelSerializer):
     first_name = serializers.SerializerMethodField()
     last_name = serializers.SerializerMethodField()
+    capabilities = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -71,6 +72,7 @@ class UserSerializer(serializers.ModelSerializer):
             "username",
             "first_name",
             "last_name",
+            "capabilities",
         ]
 
     def get_first_name(self, obj):
@@ -84,6 +86,46 @@ class UserSerializer(serializers.ModelSerializer):
             return obj.proposer.last_name
         except Proposer.DoesNotExist:
             return None
+
+    def get_capabilities(self, obj):
+        is_proposer = obj.groups.filter(name="Proposer").exists()
+        is_viewer = obj.groups.filter(name="Viewer").exists()
+
+        has_proposer_profile = hasattr(obj, "proposer")
+
+        return {
+            "view_films": is_proposer or is_viewer,
+
+            "add_films": (
+                is_proposer
+                and obj.has_perm("data.add_film")
+            ),
+
+            "edit_films": (
+                is_proposer
+                and obj.has_perm("data.change_film")
+            ),
+
+            "delete_films": (
+                is_proposer
+                and obj.has_perm("data.delete_film")
+            ),
+
+            "rate_films": (
+                is_proposer
+                and has_proposer_profile
+                and obj.has_perm("data.add_rating")
+                and obj.has_perm("data.change_rating")
+            ),
+
+            "view_my_ratings": (
+                is_proposer
+                and has_proposer_profile
+            ),
+
+            "change_password": is_proposer,
+        }
+
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField()

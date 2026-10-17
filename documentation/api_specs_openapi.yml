@@ -49,6 +49,54 @@ paths:
                 $ref: '#/components/schemas/ValidationError'
         '403':
           $ref: '#/components/responses/Forbidden'
+  
+  /auth/guest/:
+    post:
+      tags:
+        - Authentication
+      summary: Log in as guest
+      description: |
+        Authenticates using the configured guest account without requiring
+        a username or password from the client.
+
+        The guest account must exist, be active, belong to the Viewer group,
+        and not belong to the Proposer group. Successful login creates a
+        Django session and requires CSRF protection.
+      security:
+        - csrfAuth: []
+      responses:
+        '200':
+          description: Guest login successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Guest account is missing or incorrectly configured.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - detail
+                properties:
+                  detail:
+                    type: string
+              examples:
+                missingAccount:
+                  summary: Guest account missing or inactive
+                  value:
+                    detail: Guest account is not configured.
+                incorrectGroup:
+                  summary: Guest account is not in the Viewer group
+                  value:
+                    detail: Guest account must belong to the Viewer group.
+                invalidGroup:
+                  summary: Guest account also belongs to Proposer
+                  value:
+                    detail: Guest account configuration is invalid.
 
   /auth/logout/:
     post:
@@ -525,28 +573,31 @@ components:
           writeOnly: true
       additionalProperties: false
 
-    User:
-      type: object
-      required:
-        - id
-        - username
-        - first_name
-        - last_name
-      properties:
-        id:
-          type: integer
-          format: int64
-          readOnly: true
-        username:
-          type: string
-        first_name:
-          type: string
-          nullable: true
-          description: First name from the associated Proposer.
-        last_name:
-          type: string
-          nullable: true
-          description: Last name from the associated Proposer.
+  User:
+    type: object
+    required:
+      - id
+      - username
+      - first_name
+      - last_name
+      - capabilities
+    properties:
+      id:
+        type: integer
+        format: int64
+        readOnly: true
+      username:
+        type: string
+      first_name:
+        type: string
+        nullable: true
+        description: First name from the associated Proposer profile.
+      last_name:
+        type: string
+        nullable: true
+        description: Last name from the associated Proposer profile.
+      capabilities:
+        $ref: '#/components/schemas/Capabilities'
 
     ChangePasswordRequest:
       type: object
@@ -973,3 +1024,40 @@ components:
           - type: array
             items:
               type: string
+
+    Capabilities:
+      type: object
+      description: |
+        Capabilities available to the current user. These flags help guide
+        the frontend interface. Backend permissions remain authoritative
+        for API access.
+      required:
+        - view_films
+        - add_films
+        - edit_films
+        - delete_films
+        - rate_films
+        - view_my_ratings
+        - change_password
+      properties:
+        view_films:
+          type: boolean
+          description: Whether the user can browse films.
+        add_films:
+          type: boolean
+          description: Whether the user can add films.
+        edit_films:
+          type: boolean
+          description: Whether the user can edit films.
+        delete_films:
+          type: boolean
+          description: Whether the user has the film-delete permission and belongs to the Proposer group.
+        rate_films:
+          type: boolean
+          description: Whether the user can submit and update ratings.
+        view_my_ratings:
+          type: boolean
+          description: Whether the user can access their own ratings.
+        change_password:
+          type: boolean
+          description: Whether the user can access password-changing functionality.

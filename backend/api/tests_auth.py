@@ -1,6 +1,15 @@
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
+import os
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from rest_framework.test import APIClient
+from django.contrib.auth.models import Group, Permission
+from django.contrib.contenttypes.models import ContentType
+from data.models import Film, Rating
 
 User = get_user_model()
 
@@ -12,6 +21,22 @@ class AuthenticationTests(APITestCase):
             username="vkovacic",
             password="test-password",
         )
+
+        proposer_group, _ = Group.objects.get_or_create(name="Proposer")
+
+        for model, actions in [
+            (Film, ["add_film", "change_film"]),
+            (Rating, ["add_rating", "change_rating"]),
+        ]:
+            content_type = ContentType.objects.get_for_model(model)
+            perms = Permission.objects.filter(
+                content_type=content_type,
+                codename__in=actions,
+            )
+            proposer_group.permissions.add(*perms)
+
+        self.user.groups.add(proposer_group)
+
 
     def test_anonymous_cannot_access_me(self):
         response = self.client.get("/api/auth/me/")
@@ -205,3 +230,74 @@ class AuthenticationTests(APITestCase):
             response.status_code,
             status.HTTP_403_FORBIDDEN,
         )
+
+
+
+class GuestLoginTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.guest_username = "guest"
+        self.guest_group = Group.objects.create(name="Viewer")
+        self.proposer_group = Group.objects.create(name="Proposer")
+
+        User = get_user_model()
+        self.guest = User.objects.create_user(
+            username=self.guest_username,
+            password=None,
+        )
+        self.guest.groups.add(self.guest_group)
+
+    def test_guest_login_succeeds_without_password(self):
+        with self.settings(GUEST_USERNAME=self.guest_username):
+            # The view reads os.environ, so set the environment explicitly.
+            from unittest.mock import patch
+
+            with patch.dict(os.environ, {"GUEST_USERNAME": self.guest_username}):
+                response = self.client.post("/api/auth/guest/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["username"], self.guest_username)
+
+        # Confirm the response established an authenticated session.
+        me_response = self.client.get("/api/auth/me/")
+        self.assertEqual(me_response.status_code, 200)
+        self.assertEqual(me_response.data["username"], self.guest_username)
+
+    def test_guest_login_fails_if_account_does_not_exist(self):
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"GUEST_USERNAME": "missing_guest"}):
+            response = self.client.post("/api/auth/guest/")
+
+        self.assertEqual(response.status_code, 503)
+
+    def test_guest_login_fails_if_account_is_inactive(self):
+        from unittest.mock import patch
+
+        self.guest.is_active = False
+        self.guest.save(update_fields=["is_active"])
+
+        with patch.dict(os.environ, {"GUEST_USERNAME": self.guest_username}):
+            response = self.client.post("/api/auth/guest/")
+
+        self.assertEqual(response.status_code, 503)
+
+    def test_guest_login_fails_if_account_is_not_in_viewer_group(self):
+        from unittest.mock import patch
+
+        self.guest.groups.clear()
+
+        with patch.dict(os.environ, {"GUEST_USERNAME": self.guest_username}):
+            response = self.client.post("/api/auth/guest/")
+
+        self.assertEqual(response.status_code, 503)
+
+    def test_guest_login_fails_if_account_is_also_proposer(self):
+        from unittest.mock import patch
+
+        self.guest.groups.add(self.proposer_group)
+
+        with patch.dict(os.environ, {"GUEST_USERNAME": self.guest_username}):
+            response = self.client.post("/api/auth/guest/")
+
+        self.assertEqual(response.status_code, 503)

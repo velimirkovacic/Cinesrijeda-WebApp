@@ -166,6 +166,7 @@ jobs:
             ghcr.io/${{ steps.owner.outputs.value }}/cinesrijeda-frontend:${{ github.sha }}
 
 
+
   deploy:
     name: Deploy production to Ubuntu
     runs-on: [self-hosted, linux, x64, cinesrijeda-prod]
@@ -180,6 +181,10 @@ jobs:
       packages: read
 
     steps:
+      # Get the repository at the exact commit being deployed
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
         with:
@@ -195,6 +200,9 @@ jobs:
           set -Eeuo pipefail
           cd /opt/cinesrijeda
 
+          COMPOSE_FILE="$GITHUB_WORKSPACE/docker-compose.prod.yml"
+          test -f "$COMPOSE_FILE"
+
           override_file="$(mktemp /tmp/cinesrijeda-deploy.XXXXXX.yml)"
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f "$override_file"' EXIT
 
@@ -206,7 +214,16 @@ jobs:
               image: ghcr.io/velimirkovacic/cinesrijeda-frontend:${IMAGE_TAG}
           EOF
 
-          compose=(docker compose --env-file .env.prod -f docker-compose.prod.yml -f "$override_file")
+          compose=(
+            docker compose
+            --project-directory /opt/cinesrijeda
+            --env-file /opt/cinesrijeda/.env.prod
+            -f "$COMPOSE_FILE"
+            -f "$override_file"
+          )
+
+          # Validate the merged configuration before changing anything
+          "${compose[@]}" config -q
 
           "${compose[@]}" pull backend frontend
           "${compose[@]}" run --rm --no-deps backend python manage.py migrate --noinput

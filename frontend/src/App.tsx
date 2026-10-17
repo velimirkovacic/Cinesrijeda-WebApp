@@ -112,6 +112,7 @@ function AppContent() {
     try {
       await logout();
     } finally {
+      sessionStorage.clear();
       setUser(null);
       setFilms([]);
     }

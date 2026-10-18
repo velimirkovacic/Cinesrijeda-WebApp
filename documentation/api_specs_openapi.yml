@@ -1026,7 +1026,7 @@ components:
               type: string
 
     Capabilities:
-      type: object
+      type: object 
       description: |
         Capabilities available to the current user. These flags help guide
         the frontend interface. Backend permissions remain authoritative

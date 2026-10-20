@@ -142,7 +142,10 @@ useEffect(() => {
         <div className="page-heading">
           <h1>Cineteka</h1>
 
-              {user.capabilities.add_films && (
+             
+        </div>
+        <div className="cineteka-add-film-button">
+         {user.capabilities.add_films && (
                 <button
                   className="primary-button"
                   onClick={() => navigate("/films/new")}
@@ -151,6 +154,7 @@ useEffect(() => {
                 </button>
               )}
         </div>
+
 
         <FilmSearch
           query={searchQuery}

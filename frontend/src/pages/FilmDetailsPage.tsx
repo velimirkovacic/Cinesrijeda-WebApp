@@ -262,28 +262,27 @@ function FilmDetailsPage({
               </dd>
             </div>
 
-            <div className="film-details-rating-row">
-              <div>
-                <dt>IMDb</dt>
-                <dd>{film.rating_imdb ?? "Nije navedeno"}</dd>
-              </div>
+<div className="film-details-rating-row">
+  <div>
+    <dt>IMDb</dt>
+    <dd>{film.rating_imdb ?? "Nije navedeno"}</dd>
+  </div>
 
-              <div>
-                <dt>Letterboxd</dt>
-                <dd>{film.rating_letterboxd ?? "Nije navedeno"}</dd>
-              </div>
+  <div>
+    <dt>Letterboxd</dt>
+    <dd>{film.rating_letterboxd ?? "Nije navedeno"}</dd>
+  </div>
+</div>
 
-              {user.capabilities.rate_films && (
-                <div className="film-details-own-rating">
-                  <UserRating
-                    filmId={film.id}
-                    rating={film.my_rating}
-                    onRatingSaved={onRatingSaved}
-                  />
-                </div>
-              )}
-            </div>
-          </dl>
+{user.capabilities.rate_films && (
+  <div className="film-details-own-rating">
+    <UserRating
+      filmId={film.id}
+      rating={film.my_rating}
+      onRatingSaved={onRatingSaved}
+    />
+  </div>
+)}          </dl>
         </div>
       </article>
     </main>

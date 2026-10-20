@@ -19,11 +19,11 @@ function formatDate(date: string | null | undefined): string {
     return "Nije navedeno";
   }
 
-  return new Intl.DateTimeFormat("hr-HR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(parsedDate);
+  const day = String(parsedDate.getDate());
+    const month = String(parsedDate.getMonth() + 1);
+    const year = parsedDate.getFullYear();
+
+    return `${day}.${month}.${year}.`;
 }
 
 function formatCountries(countries: unknown): string {

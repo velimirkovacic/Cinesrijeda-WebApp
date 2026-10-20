@@ -340,7 +340,7 @@ export default function CalendarPage({ films }: CalendarPageProps) {
                 className="calendar-legend-dot calendar-legend-past"
                 aria-hidden="true"
               />
-              Prošle projekcije
+              Prijašnje projekcije
             </span>
 
             <span className="calendar-legend-item">

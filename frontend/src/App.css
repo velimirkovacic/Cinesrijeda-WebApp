@@ -2082,7 +2082,7 @@ img {
     min-height: 46px;
     padding: 0 14px;
     text-align: left;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-md);
   }
 
   .app-mobile-menu-links .app-nav-button-active::after {
@@ -2133,7 +2133,7 @@ img {
   padding: 0 14px;
   color: var(--secondary-text);
   background: transparent;
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-md);
   font-weight: 600;
   text-decoration: none;
   border: 0;
@@ -2826,7 +2826,6 @@ img {
     overflow: hidden;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
   }
 
   .calendar-film-year {
@@ -2890,7 +2889,7 @@ img {
 
   .calendar-film-link {
     padding: 3px 2px;
-    font-size: 0.6rem;
+    font-size: var(--font-size-xs);
   }
 }
 

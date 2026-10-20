@@ -13,6 +13,9 @@ import CinetekaPage from "./pages/CinetekaPage";
 import FilmFormPage from "./pages/FilmFormPage";
 import LoginPage from "./pages/LoginPage";
 import AccountSettingsPage from "./pages/AccountSettingsPage";
+import CalendarPage from "./pages/CalendarPage";
+import FilmDetailsPage from "./pages/FilmDetailsPage";
+
 
 import {
   getCurrentUser,
@@ -144,6 +147,21 @@ function AppContent() {
           element={
             <CinetekaPage
               films={films}
+              user={user}
+              onRatingSaved={refreshCatalogue}
+            />
+          }
+        />
+
+        <Route
+          path="/calendar"
+          element={<CalendarPage films={films} />}
+        />
+
+        <Route
+          path="/films/:id"
+          element={
+            <FilmDetailsPage
               user={user}
               onRatingSaved={refreshCatalogue}
             />

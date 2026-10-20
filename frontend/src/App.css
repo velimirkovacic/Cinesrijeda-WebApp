@@ -3305,3 +3305,10 @@ img {
   border-color: var(--border-hover);
   z-index: 1;
 }
+
+
+@media (max-width: 600px) {
+  .calendar-month-summary {
+    display: none;
+  }
+}

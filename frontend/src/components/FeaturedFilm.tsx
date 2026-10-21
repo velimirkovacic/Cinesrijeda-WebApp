@@ -7,13 +7,13 @@ import { useNavigate } from "react-router-dom";
 type FeaturedFilmProps = {
   film: Film;
   userRating?: string | number | null;
-  onRatingSaved: () => Promise<void>;
+  onRate: (filmId: number) => void;
 };
 
 function FeaturedFilm({
   film,
   userRating,
-  onRatingSaved,
+  onRate,
 }: FeaturedFilmProps) {  
   const posterUrl = getPosterUrl(film.poster);
   const navigate = useNavigate();
@@ -103,7 +103,7 @@ onClick={() => {
 <UserRating
   filmId={film.id}
   rating={userRating}
-  onRatingSaved={onRatingSaved}
+  onRate={() => onRate(film.id)}
 />     
 
  </div>

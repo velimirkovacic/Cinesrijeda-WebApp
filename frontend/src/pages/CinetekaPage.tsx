@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import FilmCard from "../components/FilmCard";
 import FilmSearch from "../components/FilmSearch";
+import RatingDialog from "../components/RatingDialog";
 
 import {
   filterAndSortFilms,
@@ -68,10 +69,12 @@ const [sortBy, setSortBy] = useState<FilmSort>(
 );
 
 const [searchFocused, setSearchFocused] = useState(false);
+const [ratingFilmId, setRatingFilmId] = useState<number | null>(null);
 
 
 const location = useLocation();
 const navigate = useNavigate();
+const ratingFilm = films.find((film) => film.id === ratingFilmId) ?? null;
 
 useEffect(() => {
   function handleResetFilters() {
@@ -179,7 +182,7 @@ useEffect(() => {
                   user={user}
                   film={film}
                   userRating={film.my_rating}
-                  onRatingSaved={onRatingSaved}
+                  onRate={setRatingFilmId}
                 />
               ))}
             </div>
@@ -190,6 +193,15 @@ useEffect(() => {
           )}
         </section>
       </main>
+
+      {ratingFilm && (
+        <RatingDialog
+          film={ratingFilm}
+          films={films}
+          onClose={() => setRatingFilmId(null)}
+          onRatingSaved={onRatingSaved}
+        />
+      )}
     </div>
   );
 }

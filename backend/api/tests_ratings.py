@@ -85,6 +85,7 @@ class RatingTests(APITestCase):
         self.url = "/api/ratings/"
         self.update_url = f"/api/ratings/{self.film.id}/"
         self.my_ratings_url = "/api/ratings/me/"
+        self.film_ratings_url = f"/api/films/{self.film.id}/ratings/"
 
     def test_anonymous_user_cannot_rate(self):
         response = self.client.post(
@@ -140,6 +141,34 @@ class RatingTests(APITestCase):
         self.assertEqual(
             rating.rating,
             Decimal("4.5"),
+        )
+
+    def test_film_response_separates_global_and_personal_ratings(self):
+        Rating.objects.create(
+            rater=self.user_proposer,
+            film=self.film,
+            rating=Decimal("3.0"),
+        )
+        Rating.objects.create(
+            rater=self.other_proposer,
+            film=self.film,
+            rating=Decimal("5.0"),
+        )
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.get("/api/films/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        film_data = next(
+            item for item in response.data if item["id"] == self.film.id
+        )
+        self.assertEqual(
+            Decimal(str(film_data["cinerating"])),
+            Decimal("4.0"),
+        )
+        self.assertEqual(
+            Decimal(str(film_data["my_rating"])),
+            Decimal("3.0"),
         )
 
     def test_rater_is_taken_from_authenticated_user(self):
@@ -392,4 +421,27 @@ class RatingTests(APITestCase):
         self.assertEqual(
             Decimal(response.data[0]["rating"]),
             Decimal("4.5"),
+        )
+
+    def test_user_can_see_named_ratings_from_other_users(self):
+        self.client.force_authenticate(user=self.user)
+        Rating.objects.create(
+            rater=self.user_proposer,
+            film=self.film,
+            rating="4.5",
+        )
+        Rating.objects.create(
+            rater=self.other_proposer,
+            film=self.film,
+            rating="3.0",
+        )
+
+        response = self.client.get(self.film_ratings_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["rater_name"], "Ana Anic")
+        self.assertEqual(
+            Decimal(str(response.data[0]["rating"])),
+            Decimal("3.0"),
         )

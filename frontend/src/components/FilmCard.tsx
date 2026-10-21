@@ -8,7 +8,7 @@ type FilmCardProps = {
   film: Film;
   user: User;
   userRating?: string | number | null;
-  onRatingSaved: () => Promise<void>;
+  onRate: (filmId: number) => void;
 };
 
 function getViewingStatus(dateWatched: string | null | undefined) {
@@ -42,7 +42,7 @@ function FilmCard({
   film,
   user,
   userRating,
-  onRatingSaved,
+  onRate,
 }: FilmCardProps) {  const viewingStatus = getViewingStatus(film.date_watched);
   const rating = userRating ?? film.my_rating;
   const navigate = useNavigate();
@@ -56,11 +56,15 @@ function FilmCard({
             src={getPosterUrl(film.poster)!}
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
           />
           <img
             className="film-poster"
             src={getPosterUrl(film.poster)!}
             alt={`Poster for ${film.name_original}`}
+            loading="lazy"
+            decoding="async"
           />
 
           <div className="film-cover-overlay film-poster-overlay">
@@ -137,7 +141,7 @@ function FilmCard({
         <UserRating
           filmId={film.id}
           rating={rating}
-          onRatingSaved={onRatingSaved}
+          onRate={() => onRate(film.id)}
         />
       )}
       </div>

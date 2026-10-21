@@ -52,6 +52,7 @@ export type Film = {
   rating_imdb: string | number | null;
   rating_letterboxd: string | number | null;
   my_rating: number | string | null;
+  cinerating: number | string | null;
 
   poster: string | null;
 
@@ -67,4 +68,10 @@ export type MyRating = {
   film: number;
   name_croatian: string;
   rating: string;
+};
+
+export type FilmRating = {
+  id: number;
+  rater_name: string;
+  rating: string | number;
 };

@@ -272,6 +272,35 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /films/{film_id}/ratings/:
+    get:
+      tags: [Films]
+      summary: List other users' ratings for a film
+      description: Returns ratings excluding the authenticated user's own rating.
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: film_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Other users' ratings, ordered from highest to lowest.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FilmRating'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /films/{id}/:
     parameters:
       - $ref: '#/components/parameters/FilmId'
@@ -882,6 +911,7 @@ components:
         - theme
         - date_watched
         - my_rating
+        - cinerating
       properties:
         id:
           type: integer
@@ -942,6 +972,11 @@ components:
           allOf:
             - $ref: '#/components/schemas/RatingValue'
           nullable: true
+        cinerating:
+          type: string
+          nullable: true
+          description: Average rating across all raters, rounded for display by clients.
+          example: "4.2"
 
     RatingCreateRequest:
       type: object
@@ -1005,6 +1040,23 @@ components:
           format: int64
           minimum: 1
         name_croatian:
+          type: string
+          readOnly: true
+        rating:
+          $ref: '#/components/schemas/RatingValue'
+
+    FilmRating:
+      type: object
+      required:
+        - id
+        - rater_name
+        - rating
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        rater_name:
           type: string
           readOnly: true
         rating:

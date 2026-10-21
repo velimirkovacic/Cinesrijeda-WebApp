@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import FilmCard from "../components/FilmCard";
 import FilmSearch from "../components/FilmSearch";
-import RatingDialog from "../components/RatingDialog";
 
 import {
   filterAndSortFilms,
@@ -18,7 +17,7 @@ import type { Film, User } from "../types/api";
 type CinetekaPageProps = {
   films: Film[];
   user: User;
-  onRatingSaved: () => Promise<void>;
+  onRate: (filmId: number) => void;
 };
 
 
@@ -51,7 +50,7 @@ function loadFilters(): SavedFilters {
 function CinetekaPage({
   films,
   user,
-  onRatingSaved,
+  onRate,
 }: CinetekaPageProps) {
 const [initialFilters] = useState(loadFilters);
 
@@ -69,12 +68,10 @@ const [sortBy, setSortBy] = useState<FilmSort>(
 );
 
 const [searchFocused, setSearchFocused] = useState(false);
-const [ratingFilmId, setRatingFilmId] = useState<number | null>(null);
 
 
 const location = useLocation();
 const navigate = useNavigate();
-const ratingFilm = films.find((film) => film.id === ratingFilmId) ?? null;
 
 useEffect(() => {
   function handleResetFilters() {
@@ -145,7 +142,9 @@ useEffect(() => {
         <div className="page-heading">
           <h1>Cineteka</h1>
 
-              {user.capabilities.add_films && (
+        </div>
+        <div className="cineteka-add-film-button">
+         {user.capabilities.add_films && (
                 <button
                   className="primary-button"
                   onClick={() => navigate("/films/new")}
@@ -154,6 +153,7 @@ useEffect(() => {
                 </button>
               )}
         </div>
+
 
         <FilmSearch
           query={searchQuery}
@@ -182,7 +182,7 @@ useEffect(() => {
                   user={user}
                   film={film}
                   userRating={film.my_rating}
-                  onRate={setRatingFilmId}
+                  onRate={onRate}
                 />
               ))}
             </div>
@@ -194,14 +194,6 @@ useEffect(() => {
         </section>
       </main>
 
-      {ratingFilm && (
-        <RatingDialog
-          film={ratingFilm}
-          films={films}
-          onClose={() => setRatingFilmId(null)}
-          onRatingSaved={onRatingSaved}
-        />
-      )}
     </div>
   );
 }

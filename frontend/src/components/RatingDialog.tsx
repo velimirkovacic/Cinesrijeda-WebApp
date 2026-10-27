@@ -119,8 +119,11 @@ function RatingDialog({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [otherRatings, setOtherRatings] = useState<FilmRating[]>([]);
-  const [isLoadingOtherRatings, setIsLoadingOtherRatings] = useState(true);
+  const [isLoadingOtherRatings, setIsLoadingOtherRatings] = useState(false);
   const [otherRatingsError, setOtherRatingsError] = useState("");
+  const [isCommunityRatingsVisible, setIsCommunityRatingsVisible] =
+    useState(false);
+  const [hasLoadedOtherRatings, setHasLoadedOtherRatings] = useState(false);
 
   const currentRating = savedRating ?? film.my_rating;
   const ratedFilms = useMemo(
@@ -178,6 +181,10 @@ function RatingDialog({
   }, []);
 
   useEffect(() => {
+    if (!isCommunityRatingsVisible || hasLoadedOtherRatings) {
+      return;
+    }
+
     let cancelled = false;
 
     async function loadOtherRatings() {
@@ -189,6 +196,7 @@ function RatingDialog({
 
         if (!cancelled) {
           setOtherRatings(ratings);
+          setHasLoadedOtherRatings(true);
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -210,7 +218,7 @@ function RatingDialog({
     return () => {
       cancelled = true;
     };
-  }, [film.id]);
+  }, [film.id, hasLoadedOtherRatings, isCommunityRatingsVisible]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -290,32 +298,55 @@ function RatingDialog({
         </div>
 
         <div className="rating-dialog-scores">
-          <div className="rating-dialog-cinerating">
-            <span>CineRating</span>
-            <strong>{formatRating(film.cinerating)}</strong>
-          </div>
-
+          {isCommunityRatingsVisible && (
+            <div className="rating-dialog-cinerating">
+              <span>CineRating</span>
+              <strong>{formatRating(film.cinerating)}</strong>
+            </div>
+          )}
           <div className="rating-dialog-cinerating">
             <span>Moja ocjena</span>
             <strong>{formatRating(currentRating)}</strong>
           </div>
         </div>
 
-        <button
-          type="button"
-          className="rating-dialog-close"
-          aria-label="Zatvori prozor za ocjenjivanje"
-          onClick={closeDialog}
-          disabled={isSaving}
-        >
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <div className="rating-dialog-header-actions">
+          <button
+            type="button"
+            className="rating-dialog-reveal-button"
+            aria-expanded={isCommunityRatingsVisible}
+            aria-controls={`other-rating-list-${film.id}`}
+            onClick={() =>
+              setIsCommunityRatingsVisible((visible) => !visible)
+            }
+          >
+            {isCommunityRatingsVisible ? "Sakrij ocjene" : "Prikaži ocjene"}
+          </button>
+
+          <button
+            type="button"
+            className="rating-dialog-close"
+            aria-label="Zatvori prozor za ocjenjivanje"
+            onClick={closeDialog}
+            disabled={isSaving}
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
       </header>
 
-      <div className="rating-dialog-lists">
+      <div
+        className={`rating-dialog-lists ${
+          isCommunityRatingsVisible
+            ? ""
+            : "rating-dialog-lists-community-hidden"
+        }`}
+      >
         <section
           className="rating-dialog-list-section"
+          id={`other-rating-list-${film.id}`}
           aria-labelledby={`other-rating-list-title-${film.id}`}
+          hidden={!isCommunityRatingsVisible}
         >
           <div className="rating-dialog-list-heading">
             <h3 id={`other-rating-list-title-${film.id}`}>

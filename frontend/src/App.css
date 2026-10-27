@@ -783,10 +783,23 @@ img {
 }
 
 .rating-dialog {
-  width: min(760px, calc(100% - 32px));
+  width: min(
+    760px,
+    calc(
+      100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 32px
+    )
+  );
   max-width: 760px;
-  height: min(calc(92dvh + 100px), 1000px);
-  max-height: 100dvh;
+  height: min(
+    1000px,
+    calc(
+      100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px
+    )
+  );
+  max-height: calc(
+    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px
+  );
+  margin: auto;
   padding: 0;
   overflow: hidden;
   color: var(--text);
@@ -807,7 +820,7 @@ img {
 
 .rating-dialog-header {
   position: relative;
-  padding: 24px 64px 20px 24px;
+  padding: 24px 190px 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -848,6 +861,36 @@ img {
   gap: 20px;
 }
 
+.rating-dialog-header-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-dialog-reveal-button {
+  min-height: 32px;
+  padding: 6px 10px;
+  color: var(--secondary-text);
+  background: transparent;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.rating-dialog-reveal-button:hover,
+.rating-dialog-reveal-button[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .rating-dialog-cinerating {
   display: flex;
   flex-direction: column;
@@ -870,11 +913,8 @@ img {
 }
 
 .rating-dialog-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -911,11 +951,19 @@ img {
   overscroll-behavior: contain;
 }
 
+.rating-dialog-lists-community-hidden {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .rating-dialog-list-section {
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.rating-dialog-list-section[hidden] {
+  display: none;
 }
 
 .rating-dialog-list-section:not(.rating-dialog-list-section-personal) {
@@ -1048,6 +1096,7 @@ img {
   width: 100%;
   min-width: 0;
   padding: 9px 10px;
+  min-height: 44px;
   color: var(--text);
   background: var(--card-background);
   border: 1px solid var(--border);
@@ -1072,14 +1121,33 @@ img {
 }
 
 @media (max-width: 600px) {
+  .rating-dialog {
+    width: calc(
+      100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px
+    );
+    max-width: none;
+    height: calc(
+      100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px
+    );
+    max-height: calc(
+      100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px
+    );
+    border-radius: var(--radius-sm);
+  }
+
   .rating-dialog-header {
     flex-wrap: wrap;
-    gap: 14px 20px;
-    padding: 20px 56px 16px 18px;
+    gap: 12px 16px;
+    padding: 64px 16px 14px;
   }
 
   .rating-dialog-header > div:first-child {
     flex-basis: 100%;
+  }
+
+  .rating-dialog-header-actions {
+    top: 10px;
+    right: 10px;
   }
 
   .rating-dialog-scores {
@@ -1092,13 +1160,60 @@ img {
   }
 
   .rating-dialog-lists {
-    padding: 14px 18px;
-    gap: 10px;
+    padding: 12px 16px;
+    gap: 8px;
   }
 
   .rating-dialog-list-section-personal {
-    margin-inline: -18px;
-    padding-inline: 18px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .rating-dialog-form {
+    padding:
+      12px
+      max(16px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .rating-dialog-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .rating-dialog-reveal-button {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .rating-dialog-form .rating-save-button {
+    min-height: 44px;
+  }
+}
+
+@media (max-height: 520px) {
+  .rating-dialog-header {
+    gap: 8px 12px;
+    padding-top: 52px;
+    padding-bottom: 10px;
+  }
+
+  .rating-dialog-header h2 {
+    font-size: var(--font-size-lg);
+  }
+
+  .rating-dialog-lists {
+    padding-block: 8px;
+  }
+
+  .rating-dialog-list-heading {
+    margin-bottom: 4px;
+  }
+
+  .rating-dialog-form {
+    padding-block: 8px;
+    gap: 6px;
   }
 }
 

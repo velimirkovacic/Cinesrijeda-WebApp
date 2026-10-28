@@ -2,9 +2,10 @@ from django.contrib.auth import login, logout
 from rest_framework import permissions, status, generics, parsers
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 from data.models import Country, Film, Proposer, Rating, Theme
-from .serializers import CountrySerializer, FilmSerializer, MyRatingSerializer, ProposerSerializer, ThemeSerializer
+from .serializers import CountrySerializer, FilmRatingSerializer, FilmSerializer, MyRatingSerializer, ProposerSerializer, ThemeSerializer
 from .serializers import LoginSerializer, UserSerializer, RatingSerializer, ChangePasswordSerializer
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import BasePermission
@@ -185,7 +186,7 @@ class MeView(APIView):
 
 
 class FilmListCreateView(generics.ListCreateAPIView):
-    queryset = Film.objects.all()
+    queryset = Film.objects.annotate(cinerating=Avg("ratings__rating"))
     serializer_class = FilmSerializer
     permission_classes = [FilmAccessPermission]
     parser_classes = [
@@ -196,7 +197,7 @@ class FilmListCreateView(generics.ListCreateAPIView):
 
 
 class FilmDetailView(generics.RetrieveUpdateAPIView):
-    queryset = Film.objects.all()
+    queryset = Film.objects.annotate(cinerating=Avg("ratings__rating"))
     serializer_class = FilmSerializer
     permission_classes = [FilmAccessPermission]
     parser_classes = [
@@ -236,6 +237,28 @@ class MyRatingsView(generics.ListAPIView):
         return Rating.objects.filter(
             rater=self.request.user.proposer,
         ).select_related("film")
+
+
+class FilmRatingsView(generics.ListAPIView):
+    serializer_class = FilmRatingSerializer
+    permission_classes = [IsProposerOrViewer]
+
+    def get_queryset(self):
+        film = get_object_or_404(Film, pk=self.kwargs["film_id"])
+        ratings = Rating.objects.filter(
+            film=film,
+        ).select_related("rater").order_by(
+            "-rating",
+            "rater__last_name",
+            "rater__first_name",
+        )
+
+        try:
+            proposer = self.request.user.proposer
+        except ObjectDoesNotExist:
+            return ratings
+
+        return ratings.exclude(rater=proposer)
 
     
 class ThemeListView(generics.ListAPIView):

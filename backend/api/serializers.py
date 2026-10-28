@@ -200,6 +200,7 @@ class FilmSerializer(serializers.ModelSerializer):
     )
 
     my_rating = serializers.SerializerMethodField()
+    cinerating = serializers.SerializerMethodField()
 
     poster = RelativeImageField(allow_null=True, required=False)
 
@@ -223,6 +224,7 @@ class FilmSerializer(serializers.ModelSerializer):
             "theme",
             "date_watched",
             "my_rating",
+            "cinerating",
         ]
         read_only_fields = [
             "id",
@@ -244,6 +246,9 @@ class FilmSerializer(serializers.ModelSerializer):
         return obj.ratings.filter(
             rater=proposer
         ).values_list("rating", flat=True).first()
+
+    def get_cinerating(self, obj):
+        return getattr(obj, "cinerating", None)
 
     
     def create(self, validated_data):
@@ -412,6 +417,21 @@ class MyRatingSerializer(serializers.ModelSerializer):
             "name_croatian",
             "rating",
         ]
+
+
+class FilmRatingSerializer(serializers.ModelSerializer):
+    rater_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Rating
+        fields = [
+            "id",
+            "rater_name",
+            "rating",
+        ]
+
+    def get_rater_name(self, obj):
+        return str(obj.rater)
 
 
 class ChangePasswordSerializer(serializers.Serializer):

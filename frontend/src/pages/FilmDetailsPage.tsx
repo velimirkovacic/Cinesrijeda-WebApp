@@ -7,7 +7,8 @@ import type { Film, User } from "../types/api";
 
 type FilmDetailsPageProps = {
   user: User;
-  onRatingSaved: () => Promise<void>;
+  films: Film[];
+  onRate: (filmId: number) => void;
 };
 
 function formatDate(date: string | null | undefined): string {
@@ -67,7 +68,8 @@ function formatCountries(countries: unknown): string {
 
 function FilmDetailsPage({
   user,
-  onRatingSaved,
+  films,
+  onRate,
 }: FilmDetailsPageProps) {
   const { id } = useParams<{ id: string }>();
 
@@ -114,6 +116,9 @@ function FilmDetailsPage({
     };
   }, [id]);
 
+  const currentFilm =
+    films.find((catalogueEntry) => catalogueEntry.id === Number(id)) ?? film;
+
   if (isLoading) {
     return (
       <main className="film-details-page">
@@ -127,7 +132,7 @@ function FilmDetailsPage({
     );
   }
 
-  if (error || !film) {
+  if (error || !currentFilm) {
     return (
       <main className="film-details-page">
         <header className="film-details-page-header">
@@ -143,8 +148,8 @@ function FilmDetailsPage({
     );
   }
 
-  const posterUrl = getPosterUrl(film.poster);
-  const countries = formatCountries(film.countries);
+  const posterUrl = getPosterUrl(currentFilm.poster);
+  const countries = formatCountries(currentFilm.countries);
 
   return (
     <main className="film-details-page">
@@ -158,14 +163,14 @@ function FilmDetailsPage({
           {posterUrl ? (
             <img
               src={posterUrl}
-              alt={`Poster filma ${film.name_original}`}
+              alt={`Poster filma ${currentFilm.name_original}`}
             />
           ) : (
             <FilmCoverPlaceholder
               className="film-details-placeholder"
-              director={film.director}
-              releaseYear={film.release_year}
-              countries={film.countries}
+              director={currentFilm.director}
+              releaseYear={currentFilm.release_year}
+              countries={currentFilm.countries}
             />
           )}
         </div>
@@ -173,18 +178,18 @@ function FilmDetailsPage({
         <div className="film-details-content">
           <div className="film-details-title-row">
             <div className="film-details-heading">
-              <h2>{film.name_croatian}</h2>
+              <h2>{currentFilm.name_croatian}</h2>
 
-              {film.name_original !== film.name_croatian && (
+              {currentFilm.name_original !== currentFilm.name_croatian && (
                 <p className="film-details-original-title">
-                  {film.name_original}
+                  {currentFilm.name_original}
                 </p>
               )}
             </div>
 
             {user.capabilities.edit_films && (
               <Link
-                to={`/films/${film.id}/edit`}
+                to={`/films/${currentFilm.id}/edit`}
                 className="edit-button film-edit-button film-details-edit"
                 aria-label="Uredi film"
                 title="Uredi film"
@@ -207,21 +212,21 @@ function FilmDetailsPage({
             )}
           </div>
 
-          {film.director && (
-            <p className="film-details-director">{film.director}</p>
+          {currentFilm.director && (
+            <p className="film-details-director">{currentFilm.director}</p>
           )}
 
           <dl className="film-details-metadata">
             <div>
               <dt>Godina</dt>
-              <dd>{film.release_year || "Nije navedeno"}</dd>
+              <dd>{currentFilm.release_year || "Nije navedeno"}</dd>
             </div>
 
             <div>
               <dt>Trajanje</dt>
               <dd>
-                {film.length_minutes > 0
-                  ? `${film.length_minutes} min`
+                {currentFilm.length_minutes > 0
+                  ? `${currentFilm.length_minutes} min`
                   : "Nije navedeno"}
               </dd>
             </div>
@@ -233,14 +238,14 @@ function FilmDetailsPage({
 
             <div>
               <dt>Projekcija</dt>
-              <dd>{formatDate(film.date_watched)}</dd>
+              <dd>{formatDate(currentFilm.date_watched)}</dd>
             </div>
 
-            {film.proposer && (
+            {currentFilm.proposer && (
               <div>
                 <dt>Predlagatelj</dt>
                 <dd>
-                  {film.proposer.first_name} {film.proposer.last_name}
+                  {currentFilm.proposer.first_name} {currentFilm.proposer.last_name}
                 </dd>
               </div>
             )}
@@ -248,12 +253,12 @@ function FilmDetailsPage({
             <div>
               <dt>Tema</dt>
               <dd>
-                {film.theme ? (
+                {currentFilm.theme ? (
                   <>
-                    {film.theme.name}
+                    {currentFilm.theme.name}
                     <span className="film-details-theme-year">
                       {" "}
-                      ({film.theme.month}/{film.theme.year})
+                      ({currentFilm.theme.month}/{currentFilm.theme.year})
                     </span>
                   </>
                 ) : (
@@ -265,21 +270,21 @@ function FilmDetailsPage({
 <div className="film-details-rating-row">
   <div>
     <dt>IMDb</dt>
-    <dd>{film.rating_imdb ?? "Nije navedeno"}</dd>
+    <dd>{currentFilm.rating_imdb ?? "Nije navedeno"}</dd>
   </div>
 
   <div>
     <dt>Letterboxd</dt>
-    <dd>{film.rating_letterboxd ?? "Nije navedeno"}</dd>
+    <dd>{currentFilm.rating_letterboxd ?? "Nije navedeno"}</dd>
   </div>
 </div>
 
 {user.capabilities.rate_films && (
   <div className="film-details-own-rating">
     <UserRating
-      filmId={film.id}
-      rating={film.my_rating}
-      onRatingSaved={onRatingSaved}
+      filmId={currentFilm.id}
+      rating={currentFilm.my_rating}
+      onRate={() => onRate(currentFilm.id)}
     />
   </div>
 )}          </dl>

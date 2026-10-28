@@ -178,7 +178,6 @@ export default function CalendarPage({ films }: CalendarPageProps) {
         <header className="page-heading calendar-heading">
           <h1>Kalendar</h1>
 
-          
         </header>
 
 <div className="calendar-month-overview">

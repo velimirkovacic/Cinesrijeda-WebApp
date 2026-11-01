@@ -17,7 +17,7 @@ import type { Film, User } from "../types/api";
 type CinetekaPageProps = {
   films: Film[];
   user: User;
-  onRatingSaved: () => Promise<void>;
+  onRate: (filmId: number) => void;
 };
 
 
@@ -50,7 +50,7 @@ function loadFilters(): SavedFilters {
 function CinetekaPage({
   films,
   user,
-  onRatingSaved,
+  onRate,
 }: CinetekaPageProps) {
 const [initialFilters] = useState(loadFilters);
 
@@ -142,7 +142,6 @@ useEffect(() => {
         <div className="page-heading">
           <h1>Cineteka</h1>
 
-             
         </div>
         <div className="cineteka-add-film-button">
          {user.capabilities.add_films && (
@@ -183,7 +182,7 @@ useEffect(() => {
                   user={user}
                   film={film}
                   userRating={film.my_rating}
-                  onRatingSaved={onRatingSaved}
+                  onRate={onRate}
                 />
               ))}
             </div>
@@ -194,6 +193,7 @@ useEffect(() => {
           )}
         </section>
       </main>
+
     </div>
   );
 }

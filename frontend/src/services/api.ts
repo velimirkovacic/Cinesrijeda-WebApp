@@ -2,6 +2,7 @@
 import type {
   Country,
   Film,
+  FilmRating,
   Proposer,
   Theme,
   ThemeElection,
@@ -138,6 +139,10 @@ export function getFilms(): Promise<Film[]> {
 
 export function getFilm(filmId: number): Promise<Film> {
   return apiRequest<Film>(`/films/${filmId}/`);
+}
+
+export function getOtherFilmRatings(filmId: number): Promise<FilmRating[]> {
+  return apiRequest<FilmRating[]>(`/films/${filmId}/ratings/`);
 }
 
 

@@ -9,6 +9,7 @@ import {
 import "./App.css";
 
 import AppHeader from "./components/AppHeader";
+import RatingDialog from "./components/RatingDialog";
 import CinetekaPage from "./pages/CinetekaPage";
 import FilmFormPage from "./pages/FilmFormPage";
 import LoginPage from "./pages/LoginPage";
@@ -29,8 +30,14 @@ import type { Film, User } from "./types/api";
 function AppContent() {
   const [user, setUser] = useState<User | null>(null);
   const [films, setFilms] = useState<Film[]>([]);
+  const [ratingFilmId, setRatingFilmId] = useState<number | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [loadingApp, setLoadingApp] = useState(true);
+  const ratingFilm = films.find((film) => film.id === ratingFilmId) ?? null;
+
+  function openRating(filmId: number) {
+    setRatingFilmId(filmId);
+  }
 
   // Check whether the user has an active session.
   useEffect(() => {
@@ -117,6 +124,7 @@ function AppContent() {
       await logout();
     } finally {
       sessionStorage.clear();
+      setRatingFilmId(null);
       setUser(null);
       setFilms([]);
     }
@@ -149,7 +157,7 @@ function AppContent() {
             <CinetekaPage
               films={films}
               user={user}
-              onRatingSaved={refreshCatalogue}
+              onRate={openRating}
             />
           }
         />
@@ -166,7 +174,8 @@ function AppContent() {
           element={
             <FilmDetailsPage
               user={user}
-              onRatingSaved={refreshCatalogue}
+              films={films}
+              onRate={openRating}
             />
           }
         />
@@ -222,6 +231,15 @@ function AppContent() {
 
 
       </Routes>
+
+      {ratingFilm && (
+        <RatingDialog
+          film={ratingFilm}
+          films={films}
+          onClose={() => setRatingFilmId(null)}
+          onRatingSaved={refreshCatalogue}
+        />
+      )}
     </>
   );
 }

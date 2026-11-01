@@ -88,6 +88,14 @@ function AppHeader({ user, onLogout }: AppHeaderProps) {
         >
           Kalendar
         </NavLink>
+
+        <NavLink
+          to="/voting"
+          className={linkClass}
+          onClick={() => setMenuOpen(false)}
+        >
+          Glasanje
+        </NavLink>
       </>
     );
   }

@@ -25,6 +25,7 @@ User = get_user_model()
 
 class FilmEditTests(APITestCase):
     def setUp(self):
+        """Prepare proposer permissions, reference data and a valid film payload."""
         proposer_group, _ = Group.objects.get_or_create(name="Proposer")
 
         for model, actions in [
@@ -106,6 +107,7 @@ class FilmEditTests(APITestCase):
         }
 
     def create_film(self):
+        """Create and return a film through the API for update tests."""
         self.client.force_authenticate(user=self.user)
 
         response = self.client.post(
@@ -124,6 +126,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_anonymous_user_cannot_edit_film(self):
+        """Reject film edits without an authenticated user."""
         film = self.create_film()
 
         self.client.force_authenticate(user=None)
@@ -143,6 +146,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_authenticated_user_can_edit_any_film(self):
+        """Allow an authorized proposer to edit another proposer's film."""
         film = self.create_film()
 
         self.assertEqual(
@@ -172,6 +176,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_patch_updates_only_provided_fields(self):
+        """Leave omitted film fields unchanged in a partial update."""
         film = self.create_film()
 
         original_director = film.director
@@ -207,6 +212,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_film_fields_can_be_updated(self):
+        """Persist changes to editable film fields."""
         film = self.create_film()
 
         response = self.client.patch(
@@ -253,6 +259,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_proposition_fields_can_be_updated(self):
+        """Persist changes to the film's proposer, theme and screening date."""
         film = self.create_film()
 
         other_theme = Theme.objects.create(
@@ -296,6 +303,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_countries_can_be_updated(self):
+        """Replace the film's country associations on update."""
         film = self.create_film()
 
         response = self.client.patch(
@@ -324,6 +332,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_id_and_ordinal_number_cannot_be_changed(self):
+        """Keep the film ID and server-assigned ordinal read-only."""
         film = self.create_film()
 
         original_id = film.id
@@ -362,6 +371,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_editing_film_does_not_modify_user_ratings(self):
+        """Preserve existing ratings when a film is edited."""
         film = self.create_film()
 
         rating = Rating.objects.create(
@@ -402,6 +412,7 @@ class FilmEditTests(APITestCase):
 
 
     def test_theme_can_be_changed_to_null(self):
+        """Allow an existing proposition's theme to be cleared."""
         film = self.create_film()
 
         self.assertIsNotNone(

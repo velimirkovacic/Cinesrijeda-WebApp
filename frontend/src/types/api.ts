@@ -35,6 +35,38 @@ export type Theme = {
   description: string;
 };
 
+export type ThemeProposal = {
+  id: number;
+  name: string;
+  description: string;
+  inspiration: string;
+  reference_films: string;
+  proposer: string;
+};
+
+export type ThemeScoreContribution = {
+  proposer: string;
+  points: number;
+};
+
+export type ThemeElection = {
+  year: number;
+  month: number;
+  target_year: number;
+  target_month: number;
+  phase: "proposals" | "voting" | "finished";
+  eligible: boolean;
+  own_proposal_id: number | null;
+  has_voted: boolean;
+  ranking: number[] | null;
+  ballots_count: number;
+  voters_count: number;
+  winner_id: number | null;
+  scores: Record<string, number> | null;
+  score_breakdown: Record<string, ThemeScoreContribution[]> | null;
+  proposals: ThemeProposal[];
+};
+
 export type Film = {
   id: number;
   ordinal_number: number;

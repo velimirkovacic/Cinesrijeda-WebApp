@@ -4,6 +4,7 @@ import type {
   Film,
   Proposer,
   Theme,
+  ThemeElection,
   User,
 } from "../types/api";
 
@@ -283,6 +284,31 @@ export function getProposers(): Promise<Proposer[]> {
 
 export function getThemes(): Promise<Theme[]> {
   return apiRequest<Theme[]>("/themes/");
+}
+
+export function getThemeElection(): Promise<ThemeElection> {
+  return apiRequest<ThemeElection>("/theme-voting/");
+}
+
+export function saveThemeProposal(data: {
+  name: string;
+  description: string;
+  inspiration: string;
+  reference_films: string;
+}): Promise<ThemeElection> {
+  return apiRequest<ThemeElection>("/theme-voting/", {
+    method: "PUT",
+    headers: jsonHeaders(),
+    body: JSON.stringify(data),
+  });
+}
+
+export function submitThemeBallot(ranking: number[]): Promise<ThemeElection> {
+  return apiRequest<ThemeElection>("/theme-voting/ballot/", {
+    method: "POST",
+    headers: jsonHeaders(),
+    body: JSON.stringify({ ranking }),
+  });
 }
 
 

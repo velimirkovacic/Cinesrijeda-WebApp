@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .voting import ThemeBallotView, ThemeElectionView
 from .views import ProposerListView, ChangePasswordView, GuestLoginView, CsrfCookie, ThemeListView, CountryListView, LoginView, LogoutView, MeView, FilmListCreateView, FilmDetailView, MyRatingsView, RatingCreateView, RatingUpdateView
 
 urlpatterns = [
@@ -13,6 +14,8 @@ urlpatterns = [
     path("ratings/<int:film_id>/", RatingUpdateView.as_view(), name="rating-update"),
     path("ratings/me/", MyRatingsView.as_view(), name="my-ratings"),
     path("themes/", ThemeListView.as_view(), name="theme-list"),
+    path("theme-voting/", ThemeElectionView.as_view(), name="theme-election"),
+    path("theme-voting/ballot/", ThemeBallotView.as_view(), name="theme-ballot"),
     path("proposers/", ProposerListView.as_view(), name="proposer-list"),
     path("countries/", CountryListView.as_view(), name="country-list"),
     path("auth/csrf/", CsrfCookie, name="csrf"),

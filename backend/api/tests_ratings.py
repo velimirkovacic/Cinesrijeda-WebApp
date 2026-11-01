@@ -22,6 +22,7 @@ User = get_user_model()
 class RatingTests(APITestCase):
 
     def setUp(self):
+        """Prepare proposer accounts, rating permissions and a film."""
         proposer_group, _ = Group.objects.get_or_create(name="Proposer")
 
         for model, actions in [
@@ -87,6 +88,7 @@ class RatingTests(APITestCase):
         self.my_ratings_url = "/api/ratings/me/"
 
     def test_anonymous_user_cannot_rate(self):
+        """Reject ratings submitted without an authenticated user."""
         response = self.client.post(
             self.url,
             {
@@ -107,6 +109,7 @@ class RatingTests(APITestCase):
         )
 
     def test_authenticated_user_can_create_rating(self):
+        """Allow an authorized proposer to create a film rating."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -143,6 +146,7 @@ class RatingTests(APITestCase):
         )
 
     def test_rater_is_taken_from_authenticated_user(self):
+        """Attribute a submitted rating to the authenticated proposer."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -170,6 +174,7 @@ class RatingTests(APITestCase):
         )
 
     def test_user_can_rate_own_proposed_film(self):
+        """Allow a proposer to rate a film they proposed."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -199,6 +204,7 @@ class RatingTests(APITestCase):
         )
 
     def test_user_can_update_their_existing_rating(self):
+        """Allow a proposer to update their own rating."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -238,6 +244,7 @@ class RatingTests(APITestCase):
         )
 
     def test_user_cannot_update_another_users_rating(self):
+        """Prevent a user from updating another proposer's rating."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -272,6 +279,7 @@ class RatingTests(APITestCase):
         )
 
     def test_rating_below_minimum_is_rejected(self):
+        """Reject ratings below the permitted minimum."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -296,6 +304,7 @@ class RatingTests(APITestCase):
         )
 
     def test_rating_above_maximum_is_rejected(self):
+        """Reject ratings above the permitted maximum."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -320,6 +329,7 @@ class RatingTests(APITestCase):
         )
 
     def test_rating_can_use_any_one_decimal_value_in_range(self):
+        """Accept in-range ratings with one decimal place."""
         self.client.force_authenticate(
             user=self.user,
         )
@@ -349,6 +359,7 @@ class RatingTests(APITestCase):
         )
 
     def test_user_can_see_only_their_own_ratings(self):
+        """Restrict the personal ratings list to the current proposer."""
         self.client.force_authenticate(
             user=self.user,
         )

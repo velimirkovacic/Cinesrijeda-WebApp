@@ -16,6 +16,7 @@ import LoginPage from "./pages/LoginPage";
 import AccountSettingsPage from "./pages/AccountSettingsPage";
 import CalendarPage from "./pages/CalendarPage";
 import FilmDetailsPage from "./pages/FilmDetailsPage";
+import VotingPage from "./pages/VotingPage";
 
 
 import {
@@ -165,6 +166,8 @@ function AppContent() {
           path="/calendar"
           element={<CalendarPage films={films} />}
         />
+
+        <Route path="/voting" element={<VotingPage />} />
 
         <Route
           path="/films/:id"

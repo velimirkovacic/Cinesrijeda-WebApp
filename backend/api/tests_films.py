@@ -25,6 +25,7 @@ User = get_user_model()
 class FilmCreateTests(APITestCase):
 
     def setUp(self):
+        """Prepare proposer permissions, reference data and a valid film payload."""
 
         proposer_group, _ = Group.objects.get_or_create(name="Proposer")
 
@@ -104,6 +105,7 @@ class FilmCreateTests(APITestCase):
         }
 
     def test_anonymous_user_cannot_create_film(self):
+        """Reject film creation without an authenticated user."""
         response = self.client.post(
             self.url,
             self.valid_payload,
@@ -119,6 +121,7 @@ class FilmCreateTests(APITestCase):
         self.assertEqual(Proposition.objects.count(), 0)
 
     def test_authenticated_user_can_create_film(self):
+        """Create a film using an authorized proposer account."""
         self.client.force_authenticate(user=self.user)
 
         response = self.client.post(
@@ -136,6 +139,7 @@ class FilmCreateTests(APITestCase):
         self.assertEqual(Proposition.objects.count(), 1)
 
     def test_authenticated_user_can_choose_another_proposer(self):
+        """Allow the creator to attribute the film to another proposer."""
         self.client.force_authenticate(user=self.user)
 
         response = self.client.post(
@@ -162,6 +166,7 @@ class FilmCreateTests(APITestCase):
         )
 
     def test_proposer_is_returned_in_response(self):
+        """Include the selected proposer in the created film response."""
         self.client.force_authenticate(user=self.user)
 
         response = self.client.post(
@@ -185,6 +190,7 @@ class FilmCreateTests(APITestCase):
         )
 
     def test_ordinal_number_is_assigned_by_backend(self):
+        """Assign film ordinal numbers on the server."""
         self.client.force_authenticate(user=self.user)
 
         Film.objects.create(
@@ -219,6 +225,7 @@ class FilmCreateTests(APITestCase):
         )
 
     def test_theme_can_be_null(self):
+        """Allow a film proposition without a theme."""
         self.client.force_authenticate(user=self.user)
 
         payload = self.valid_payload.copy()
@@ -242,6 +249,7 @@ class FilmCreateTests(APITestCase):
         self.assertIsNone(response.data["theme"])
 
     def test_countries_are_created(self):
+        """Create the film's country association records."""
         self.client.force_authenticate(user=self.user)
 
         response = self.client.post(
@@ -272,6 +280,7 @@ class FilmCreateTests(APITestCase):
         )
 
     def test_proposer_is_required(self):
+        """Reject a film payload that omits its proposer."""
         self.client.force_authenticate(user=self.user)
 
         payload = self.valid_payload.copy()
@@ -297,6 +306,7 @@ class FilmCreateTests(APITestCase):
         self.assertEqual(Proposition.objects.count(), 0)
 
     def test_invalid_proposer_is_rejected(self):
+        """Reject a proposer ID that does not exist."""
         self.client.force_authenticate(user=self.user)
 
         payload = self.valid_payload.copy()

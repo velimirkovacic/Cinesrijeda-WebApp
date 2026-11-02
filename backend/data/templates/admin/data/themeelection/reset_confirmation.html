@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<p>Reset the selected elections? All proposals and ballots for these elections will be deleted and the elections returned to the proposal phase. Published calendar themes will not be changed.</p>
+<ul>
+  {% for election in elections %}
+    <li>{{ election.year }}-{{ election.month|stringformat:"02d" }}</li>
+  {% endfor %}
+</ul>
+<form method="post">{% csrf_token %}
+  {% for election in elections %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ election.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="reset_elections">
+  <input type="hidden" name="confirm" value="1">
+  <input type="submit" value="Confirm reset">
+  <a href="{% url 'admin:data_themeelection_changelist' %}" class="button cancel-link">Cancel</a>
+</form>
+{% endblock %}

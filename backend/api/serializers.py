@@ -18,6 +18,8 @@ from data.models import (
 User = get_user_model()
 
 class RelativeImageField(serializers.ImageField):
+    """Validate poster uploads and expose their relative media URLs."""
+
     MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
     MAX_IMAGE_DIMENSION = 6000
     MAX_IMAGE_PIXELS = 25_000_000
@@ -30,6 +32,7 @@ class RelativeImageField(serializers.ImageField):
     }
 
     def to_internal_value(self, data):
+        """Reject oversized images and formats other than JPEG, PNG or WebP."""
         # Check size before asking Django/Pillow to process the image.
         if hasattr(data, "size") and data.size > self.MAX_FILE_SIZE:
             self.fail("file_too_large")
@@ -55,12 +58,15 @@ class RelativeImageField(serializers.ImageField):
         return image_file
 
     def to_representation(self, value):
+        """Return the stored poster's URL, or null when no poster exists."""
         if not value:
             return None
 
         return value.url
     
 class UserSerializer(serializers.ModelSerializer):
+    """Expose account details and capabilities derived from group permissions."""
+
     first_name = serializers.SerializerMethodField()
     last_name = serializers.SerializerMethodField()
     capabilities = serializers.SerializerMethodField()
@@ -76,18 +82,21 @@ class UserSerializer(serializers.ModelSerializer):
         ]
 
     def get_first_name(self, obj):
+        """Return the proposer profile's first name when the profile exists."""
         try:
             return obj.proposer.first_name
         except Proposer.DoesNotExist:
             return None
 
     def get_last_name(self, obj):
+        """Return the proposer profile's last name when the profile exists."""
         try:
             return obj.proposer.last_name
         except Proposer.DoesNotExist:
             return None
 
     def get_capabilities(self, obj):
+        """Summarize which frontend actions the user's group and permissions allow."""
         is_proposer = obj.groups.filter(name="Proposer").exists()
         is_viewer = obj.groups.filter(name="Viewer").exists()
 
@@ -128,10 +137,13 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
+    """Accept login credentials without exposing the password in responses."""
+
     username = serializers.CharField()
     password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
+        """Authenticate an active user and attach it to the validated input."""
         user = authenticate(
             username=attrs["username"],
             password=attrs["password"],
@@ -152,18 +164,24 @@ class LoginSerializer(serializers.Serializer):
 
 
 class CountrySerializer(serializers.ModelSerializer):
+    """Expose the country identifier and name."""
+
     class Meta:
         model = Country
         fields = ["id", "name"]
 
 
 class ProposerSerializer(serializers.ModelSerializer):
+    """Expose a proposer's public identity."""
+
     class Meta:
         model = Proposer
         fields = ["id", "first_name", "last_name"]
 
 
 class ThemeSerializer(serializers.ModelSerializer):
+    """Expose a calendar theme and its month."""
+
     class Meta:
         model = Theme
         fields = [
@@ -175,6 +193,8 @@ class ThemeSerializer(serializers.ModelSerializer):
         ]
 
 class FilmSerializer(serializers.ModelSerializer):
+    """Read films with related details and write their associated records."""
+
     countries = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Country.objects.all(),
@@ -233,6 +253,7 @@ class FilmSerializer(serializers.ModelSerializer):
 
 
     def get_my_rating(self, obj):
+        """Return the requesting proposer's rating, if one exists."""
         request = self.context.get("request")
 
         if not request or not request.user.is_authenticated:
@@ -252,12 +273,15 @@ class FilmSerializer(serializers.ModelSerializer):
 
     
     def create(self, validated_data):
+        """Create a film, its country links and its proposition atomically."""
         country_objects = validated_data.pop("country_objects", [])
         proposer = validated_data.pop("proposer")
         theme = validated_data.pop("theme", None)
         date_watched = validated_data.pop("date_watched")
 
         with transaction.atomic():
+            # The server assigns the next ordinal instead of accepting it
+            # from the client; lock the current last film while allocating it.
             last_film = (
                 Film.objects
                 .select_for_update()
@@ -296,6 +320,7 @@ class FilmSerializer(serializers.ModelSerializer):
         return film
     
     def update(self, instance, validated_data):
+        """Update supplied film and proposition fields and replace country links."""
         country_objects = validated_data.pop("country_objects", None)
 
         proposition_data = {}
@@ -326,6 +351,7 @@ class FilmSerializer(serializers.ModelSerializer):
                     )
                 )
 
+            # Omitted countries are unchanged; an empty list removes all links.
             if country_objects is not None:
                 FilmCountry.objects.filter(
                     film=instance,
@@ -345,6 +371,7 @@ class FilmSerializer(serializers.ModelSerializer):
 
     
     def to_representation(self, instance):
+        """Expand related IDs into country, proposer and theme response data."""
         data = super().to_representation(instance)
 
         proposition = instance.proposition
@@ -370,6 +397,8 @@ class FilmSerializer(serializers.ModelSerializer):
 
 
 class RatingSerializer(serializers.ModelSerializer):
+    """Accept a film rating while preventing reassignment to another film."""
+
     class Meta:
         model = Rating
         fields = [
@@ -382,6 +411,7 @@ class RatingSerializer(serializers.ModelSerializer):
         ]
 
         def validate_rating(self, value):
+            """Check rating bounds; this method is on Meta, not the serializer."""
             if value < Decimal("0.5") or value > Decimal("5.0"):
                 raise serializers.ValidationError(
                     "Rating must be between 0.5 and 5.0."
@@ -390,6 +420,7 @@ class RatingSerializer(serializers.ModelSerializer):
 
 
     def validate(self, attrs):
+        """Reject attempts to move an existing rating to a different film."""
         if (
             self.instance is not None
             and "film" in attrs
@@ -404,6 +435,8 @@ class RatingSerializer(serializers.ModelSerializer):
 
 
 class MyRatingSerializer(serializers.ModelSerializer):
+    """Expose a rating alongside its film's Croatian title."""
+
     name_croatian = serializers.CharField(
         source="film.name_croatian",
         read_only=True,
@@ -435,6 +468,8 @@ class FilmRatingSerializer(serializers.ModelSerializer):
 
 
 class ChangePasswordSerializer(serializers.Serializer):
+    """Validate the old password, confirmation and configured password rules."""
+
     current_password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
@@ -449,6 +484,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     )
 
     def validate(self, attrs):
+        """Check the requested password change against the authenticated user."""
         user = self.context["request"].user
 
         # Check the current password.

@@ -25,9 +25,12 @@ from rest_framework.exceptions import PermissionDenied
 
     
 class CanReviewPermission(BasePermission):
+    """Require a proposer profile and the permission needed for each rating action."""
+
     message = "Your account is not allowed to submit ratings."
 
     def has_permission(self, request, view):
+        """Allow rating reads and writes according to group, profile and action."""
         user = request.user
 
         if not user or not user.is_authenticated:
@@ -53,9 +56,12 @@ class CanReviewPermission(BasePermission):
         return False     
 
 class IsProposerOrViewer(BasePermission):
+    """Restrict access to authenticated members of the application's groups."""
+
     message = "Your account must belong to the Proposer or Viewer group."
 
     def has_permission(self, request, view):
+        """Check membership in either the Proposer or Viewer group."""
         user = request.user
         return (
             user.is_authenticated
@@ -66,7 +72,10 @@ class IsProposerOrViewer(BasePermission):
 
 
 class HasModelPermission(BasePermission):
+    """Check the Django model permission declared by a view."""
+
     def has_permission(self, request, view):
+        """Deny requests when no required permission is declared or granted."""
         user = request.user
         required_permission = getattr(
             view, "required_model_permission", None
@@ -80,9 +89,12 @@ class HasModelPermission(BasePermission):
 
 
 class FilmAccessPermission(BasePermission):
+    """Allow group members to read films and permitted proposers to write them."""
+
     message = "You do not have permission to perform this action."
 
     def has_permission(self, request, view):
+        """Select the add or change permission based on the film endpoint."""
         user = request.user
 
         if not user or not user.is_authenticated:
@@ -113,15 +125,19 @@ class FilmAccessPermission(BasePermission):
 @require_GET
 @ensure_csrf_cookie
 def CsrfCookie(request):
+    """Issue a CSRF cookie for subsequent session-authenticated requests."""
     return JsonResponse({"detail": "CSRF cookie set"})
 
 
 
 @method_decorator(csrf_protect, name="dispatch")
 class GuestLoginView(APIView):
+    """Create a session for the configured, restricted guest account."""
+
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        """Log in only an active Viewer account that is not also a Proposer."""
         username = os.environ.get("GUEST_USERNAME", "guest")
         User = get_user_model()
 
@@ -156,9 +172,12 @@ class GuestLoginView(APIView):
     
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
+    """Authenticate a user and start a Django session."""
+
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        """Validate credentials and return the authenticated user's capabilities."""
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -171,17 +190,23 @@ class LoginView(APIView):
         )
 
 class LogoutView(APIView):
+    """End the current authenticated session."""
+
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        """Clear the session and return an empty response."""
         logout(request)
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 class MeView(APIView):
+    """Expose the current session's user and capabilities."""
+
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        """Serialize the authenticated user."""
         return Response(UserSerializer(request.user).data)
 
 
@@ -206,23 +231,30 @@ class FilmDetailView(generics.RetrieveUpdateAPIView):
         parsers.FormParser,
     ]
 class RatingCreateView(generics.CreateAPIView):
+    """Create a rating attributed to the authenticated proposer."""
+
     serializer_class = RatingSerializer
     permission_classes = [CanReviewPermission]
 
     def perform_create(self, serializer):
+        """Set the rater from the session rather than client input."""
         serializer.save(rater=self.request.user.proposer)
 
 
 class RatingUpdateView(generics.UpdateAPIView):
+    """Update the current proposer's rating for a given film."""
+
     serializer_class = RatingSerializer
     permission_classes = [CanReviewPermission]
 
     def get_queryset(self):
+        """Limit updates to ratings owned by the current proposer."""
         return Rating.objects.filter(
             rater=self.request.user.proposer,
         )
 
     def get_object(self):
+        """Find the user's rating by film ID or return 404."""
         return get_object_or_404(
             self.get_queryset(),
             film_id=self.kwargs["film_id"],
@@ -230,10 +262,13 @@ class RatingUpdateView(generics.UpdateAPIView):
 
 
 class MyRatingsView(generics.ListAPIView):
+    """List only the authenticated proposer's ratings."""
+
     serializer_class = MyRatingSerializer
     permission_classes = [CanReviewPermission]
 
     def get_queryset(self):
+        """Fetch the user's ratings with film details for serialization."""
         return Rating.objects.filter(
             rater=self.request.user.proposer,
         ).select_related("film")
@@ -262,27 +297,36 @@ class FilmRatingsView(generics.ListAPIView):
 
     
 class ThemeListView(generics.ListAPIView):
+    """List calendar themes for authenticated users."""
+
     queryset = Theme.objects.all()
     serializer_class = ThemeSerializer
     permission_classes = [permissions.IsAuthenticated]
 
 class ProposerListView(generics.ListAPIView):
+    """List proposer profiles for authenticated users."""
+
     queryset = Proposer.objects.all()
     serializer_class = ProposerSerializer
     permission_classes = [permissions.IsAuthenticated]
 
 class CountryListView(generics.ListAPIView):
+    """List countries for authenticated users."""
+
     queryset = Country.objects.all()
     serializer_class = CountrySerializer
     permission_classes = [permissions.IsAuthenticated]
 
 
 class ChangePasswordView(APIView):
+    """Allow proposers to change their password with rate limiting."""
+
     permission_classes = [IsProposerOrViewer]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "change_password"
 
     def post(self, request):
+        """Validate the password change and preserve the current session."""
         if not request.user.groups.filter(name="Proposer").exists():
             raise PermissionDenied(
                 "Guest accounts cannot change passwords."

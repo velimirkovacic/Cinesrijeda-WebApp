@@ -46,10 +46,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
-      EMAIL_HOST: ur-smtp-host
-      EMAIL_PORT: 587
-      EMAIL_HOST_USER: your-email-usernam
-      EMAIL_HOST_PASSWORD: our-email-password
+      EMAIL_HOST: "172.19.0.1"
+      EMAIL_PORT: "25"
+      DEFAULT_FROM_EMAIL: "Cinesrijeda Bot <bot@cinesrijeda.velimir-kovacic.from.hr>"
       GUEST_USERNAME: guest
     volumes:
       - prod_media:/app/media

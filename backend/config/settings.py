@@ -203,36 +203,21 @@ if DEBUG:
         },
     }
 else:
-    required_email_vars = [
-        "EMAIL_HOST",
-        "EMAIL_HOST_USER",
-        "EMAIL_HOST_PASSWORD",
-    ]
-    missing_email_vars = [
-        name for name in required_email_vars
-        if not os.getenv(name)
-    ]
-
-    if missing_email_vars:
-        raise ValueError(
-            "Missing production email environment variables: "
-            + ", ".join(missing_email_vars)
-        )
-
     MAILERS = {
         "default": {
             "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
             "OPTIONS": {
-                "host": os.environ["EMAIL_HOST"],
-                "port": int(os.getenv("EMAIL_PORT", "587")),
-                "username": os.environ["EMAIL_HOST_USER"],
-                "password": os.environ["EMAIL_HOST_PASSWORD"],
-                "use_tls": True,
+                "host": os.getenv("EMAIL_HOST", "172.19.0.1"),
+                "port": int(os.getenv("EMAIL_PORT", "25")),
                 "timeout": 10,
             },
         },
     }
 
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL",
+    "Cinesrijeda Bot <bot@cinesrijeda.velimir-kovacic.from.hr>",
+)
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [

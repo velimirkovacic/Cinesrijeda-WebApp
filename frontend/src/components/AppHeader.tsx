@@ -96,6 +96,14 @@ function AppHeader({ user, onLogout }: AppHeaderProps) {
         >
           Glasanje
         </NavLink>
+
+        <NavLink
+          to="/analytics"
+          className={linkClass}
+          onClick={() => setMenuOpen(false)}
+        >
+          Analitika
+        </NavLink>
       </>
     );
   }

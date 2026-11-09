@@ -1,0 +1,24 @@
+function AnalyticsPage() {
+  const dashboardUrl =
+    "https://cinesrijeda-analytics.velimir-kovacic.from.hr/public/dashboard/5b07618a-e56a-4de8-82e0-e2a1266f5759?dr%25C5%25BEava=&format_filma=&izgovoren_naziv%253F=&maks=10&min=0&ocjenjiva%25C4%258D=&predlagatelj=&tab=10-pravila#theme=night&bordered=false&titled=false";
+
+
+  return (
+    <main className="analytics-page">
+      <header className="analytics-page-header">
+        <h1>Analitika</h1>
+      </header>
+
+      <div className="analytics-dashboard">
+        <iframe
+          src={dashboardUrl}
+          title="Cinesrijeda analitika"
+          loading="lazy"
+          allowFullScreen
+        />
+      </div>
+    </main>
+  );
+}
+
+export default AnalyticsPage;

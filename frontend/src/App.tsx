@@ -17,6 +17,7 @@ import AccountSettingsPage from "./pages/AccountSettingsPage";
 import CalendarPage from "./pages/CalendarPage";
 import FilmDetailsPage from "./pages/FilmDetailsPage";
 import VotingPage from "./pages/VotingPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 
 
 import {
@@ -211,6 +212,10 @@ function AppContent() {
           }
         />
 
+      <Route
+        path="/analytics"
+        element={<AnalyticsPage />}
+      />
 
         <Route
           path="/account-settings"

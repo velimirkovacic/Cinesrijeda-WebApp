@@ -21,6 +21,10 @@ Write-Host "`n=== Rebuilding and redeploying dev ===" -ForegroundColor Cyan
 docker compose --env-file $EnvFile -f $ComposeFile up -d --build
 if ($LASTEXITCODE -ne 0) { throw "Dev redeploy failed." }
 
+Write-Host "`n=== Running Django migrations ===" -ForegroundColor Cyan
+docker compose --env-file $EnvFile -f $ComposeFile exec backend python manage.py migrate
+if ($LASTEXITCODE -ne 0) { throw "Django migrations failed." }
+
 Write-Host "`n=== Restarting frontend ===" -ForegroundColor Cyan
 docker compose --env-file $EnvFile -f $ComposeFile restart frontend
 if ($LASTEXITCODE -ne 0) { throw "Frontend restart failed." }

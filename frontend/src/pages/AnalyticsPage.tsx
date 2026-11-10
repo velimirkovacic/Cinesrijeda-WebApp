@@ -5,9 +5,14 @@ function AnalyticsPage() {
 
   return (
     <main className="analytics-page">
-      <header className="analytics-page-header">
-        <h1>Analitika</h1>
-      </header>
+        <div className="page-heading">
+          <div className="analytics-page-heading">
+          <h1>Analitika</h1>
+          <p className="voting-muted">Podaci se osvježavaju svakih 10 minuta.</p>
+
+          </div>
+        </div>
+
 
       <div className="analytics-dashboard">
         <iframe

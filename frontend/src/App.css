@@ -380,7 +380,7 @@ img {
 }
 
 .voting-page {
-  max-width: 1200px;
+  max-width: 1400px;
 }
 
 .voting-overview {
@@ -2651,7 +2651,7 @@ img {
   display: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 840px) {
   .app-header-inner {
     justify-content: space-between;
   }
@@ -4051,9 +4051,6 @@ img {
   background: #0c1c27;
 }
 
-.analytics-page-header {
-  margin-bottom: 28px;
-}
 
 .analytics-eyebrow {
   margin: 0 0 8px;
@@ -4064,16 +4061,6 @@ img {
   text-transform: uppercase;
 }
 
-.analytics-page-header h1 {
-  margin: 0;
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: var(--font-size-2xl);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 
 .analytics-dashboard {
   width: 100%;
@@ -4088,8 +4075,8 @@ img {
 .analytics-dashboard iframe {
   display: block;
   width: 100%;
-  height: 1800px;
-  min-height: 1800px;
+  height: 1200px;
+  min-height: 1200px;
   border: 0;
   background: #0c1c27;
 }
@@ -4100,6 +4087,14 @@ img {
   background: var(--card-background);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+}
+
+.analytics-page-heading {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding-left: 32px;
 }
 
 /* =========================================================
@@ -4121,8 +4116,8 @@ img {
   }
 
   .analytics-dashboard iframe {
-    height: 2000px;
-    min-height: 2000px;
+    height: 1800px;
+    min-height: 1800px;
   }
 }
 
@@ -4146,7 +4141,67 @@ img {
   }
 
   .analytics-dashboard iframe {
-    height: 2200px;
-    min-height: 2200px;
+    height: 1800px;
+    min-height: 1800px;
+  }
+}
+
+.analytics-page-heading {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  position: relative;
+  isolation: isolate;
+}
+
+.analytics-page-heading h1 {
+  position: relative;
+  width: fit-content;
+  margin: 0;
+}
+
+/* Decorative pattern in the space before the title */
+.analytics-page-heading h1::before {
+  content: "";
+  position: absolute;
+  right: calc(100% + 24px);
+  top: 50%;
+  width: max(0px, calc((100vw - 1400px) / 2 - 56px));
+  height: 32px;
+  transform: translateY(-50%);
+
+  background-color: transparent;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0px,
+      transparent 10px,
+      rgba(210, 169, 75, 0.35) 10px,
+      rgba(210, 169, 75, 0.35) 11px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0px,
+      transparent 10px,
+      rgba(210, 169, 75, 0.35) 10px,
+      rgba(210, 169, 75, 0.35) 11px
+    );
+
+  opacity: 0.8;
+  pointer-events: none;
+
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    black 12%,
+    black 85%,
+    transparent 100%
+  );
+}
+
+/* Hide decorative grid on narrower screens */
+@media (max-width: 1600px) {
+  .analytics-page-heading h1::before {
+    display: none;
   }
 }

@@ -123,8 +123,16 @@ export function filterAndSortFilms(
         return compareRatings(a, b, "asc");
 
       case "watched-desc":
-      default:
-        return getWatchedTime(b) - getWatchedTime(a);
+      default: {
+        const watchedDifference = getWatchedTime(b) - getWatchedTime(a);
+
+        if (watchedDifference !== 0) {
+          return watchedDifference;
+        }
+
+        // Secondary sort: ordinal desc
+        return b.ordinal_number - a.ordinal_number;
+      } 
     }
   });
 }

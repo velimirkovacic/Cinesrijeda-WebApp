@@ -124,14 +124,19 @@ export function filterAndSortFilms(
 
       case "watched-desc":
       default: {
-        const watchedDifference = getWatchedTime(b) - getWatchedTime(a);
+        const watchedA = getWatchedTime(a);
+        const watchedB = getWatchedTime(b);
 
-        if (watchedDifference !== 0) {
-          return watchedDifference;
+        if (watchedA !== watchedB) {
+          return watchedB - watchedA;
         }
 
-        // Secondary sort: ordinal desc
-        return b.ordinal_number - a.ordinal_number;
+        // Same watched date: larger ordinal number comes first.
+        const ordinalA = Number(a.ordinal_number) || 0;
+        const ordinalB = Number(b.ordinal_number) || 0;
+
+        return ordinalB - ordinalA;
+
       } 
     }
   });

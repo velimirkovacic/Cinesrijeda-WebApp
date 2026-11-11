@@ -4164,10 +4164,10 @@ img {
 .analytics-page-heading h1::before {
   content: "";
   position: absolute;
-  right: calc(100% + 24px);
+  right: calc(100% + 0px);
   top: 50%;
   width: max(0px, calc((100vw - 1400px) / 2 - 56px));
-  height: 32px;
+  height: 26px;
   transform: translateY(-50%);
 
   background-color: transparent;
@@ -4193,7 +4193,7 @@ img {
   mask-image: linear-gradient(
     90deg,
     transparent 0%,
-    black 12%,
+    black 25%,
     black 85%,
     transparent 100%
   );
@@ -4203,5 +4203,23 @@ img {
 @media (max-width: 1600px) {
   .analytics-page-heading h1::before {
     display: none;
+  }
+}
+@media (max-width: 720px) {
+  .page-heading {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .analytics-page {
+    padding-top: 32px;
+  }
+
+  .analytics-page-heading {
+    padding-left: 20px;
   }
 }

@@ -212,9 +212,10 @@ function AppContent() {
           }
         />
 
+
       <Route
         path="/analytics"
-        element={<AnalyticsPage />}
+        element={<AnalyticsPage user={user} />}
       />
 
         <Route

@@ -117,7 +117,7 @@ The development Compose stack provides PostgreSQL 17, the Django backend, and th
 
 Open the frontend at [http://localhost:5173](http://localhost:5173), the Django admin at [http://localhost:8000/admin/](http://localhost:8000/admin/), and the backend API under `http://localhost:8000/api/`.
 
-Use Django admin to manage users, groups, permissions, films, and theme elections. Proposer and Viewer access is controlled through Django groups and model permissions. The development stack sets a guest username of `guest`; guest sign-in requires the corresponding account to exist.
+Use Django admin to manage users, groups, permissions, films, and theme elections. Proposer and Viewer access is controlled through Django groups and model permissions. The development stack sets a guest username of `guest`; guest sign-in requires an active `guest` account in the `Viewer` group and not in the `Proposer` group.
 
 To stop the local stack:
 
@@ -158,7 +158,7 @@ Production also expects PostgreSQL TLS files at `/opt/cinesrijeda/postgres-tls` 
 
 ## API
 
-The backend routes are mounted under `/api/`. The OpenAPI reference is in [documentation/api_specs_openapi.yml](documentation/api_specs_openapi.yml).
+The backend routes are mounted under `/api/`. The OpenAPI reference for the authentication, catalog, film, and rating routes is in [documentation/api_specs_openapi.yml](documentation/api_specs_openapi.yml). Theme-voting routes are implemented in Django but are not yet listed in that OpenAPI file.
 
 | Area | Routes |
 | --- | --- |

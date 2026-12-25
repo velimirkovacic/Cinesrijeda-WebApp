@@ -188,6 +188,7 @@ docker compose --env-file .env.dev -f docker-compose.dev.yml exec frontend npm r
 docker compose --env-file .env.dev -f docker-compose.dev.yml exec frontend npm run build
 ```
 
-## Author
+## Authors and contributors
 
-**velimirkovacic** — [GitHub profile](https://github.com/velimirkovacic)
+- [velimirkovacic](https://github.com/velimirkovacic)
+- [VlasnikTvorniceOraha](https://github.com/VlasnikTvorniceOraha)

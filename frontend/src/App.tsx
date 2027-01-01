@@ -6,7 +6,7 @@ import {
   Routes,
 } from "react-router-dom";
 
-import "./App.css";
+import "./styles/index.css";
 
 import AppHeader from "./components/AppHeader";
 import RatingDialog from "./components/RatingDialog";

@@ -46,7 +46,10 @@ export default function VotingPage() {
       setDescription(own?.description ?? "");
       setInspiration(own?.inspiration ?? "");
       setReferenceFilms(own?.reference_films ?? "");
-      setRanking(result.ranking ?? [...result.proposals.filter((proposal) => proposal.id !== result.own_proposal_id).map((proposal) => proposal.id), 0]);
+      // Proposals can change after a vote, so reconcile the saved ranking with the current choices.
+      const choices = [...result.proposals.filter((proposal) => proposal.id !== result.own_proposal_id).map((proposal) => proposal.id), 0];
+      const saved = (result.ranking ?? []).filter((choice) => choices.includes(choice));
+      setRanking([...saved, ...choices.filter((choice) => !saved.includes(choice))]);
     }).catch(() => {
       if (active) setError("Nije moguće učitati glasanje.");
     });

@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.db import transaction
 from django.template.response import TemplateResponse
@@ -14,10 +14,11 @@ from .models import (
     Proposer,
     Rating,
     Theme,
+    ThemeBallot,
     ThemeElection,
     ThemeProposal,
 )
-from .voting import finish_election
+from .voting import NO_THEME, finish_election, publish_theme
 
 
 class FilmCountryInline(admin.TabularInline):
@@ -130,16 +131,25 @@ class ThemeElectionForm(forms.ModelForm):
         fields = "__all__"
 
     def clean(self):
-        """Keep the next calendar month within the supported date range."""
+        """Check the date range and that a winner change is still allowed."""
         cleaned_data = super().clean()
         if cleaned_data.get("year") == 9999 and cleaned_data.get("month") == 12:
             self.add_error("year", "The following month must be within year 9999.")
+        if self.instance.pk and "winning_proposal" in self.changed_data:
+            # The admin change view is atomic, so this lock holds until the save.
+            election = ThemeElection.objects.select_for_update().get(pk=self.instance.pk)
+            if not election.finalized_at:
+                raise forms.ValidationError("The election is no longer finalized, so its winner cannot be changed.")
         return cleaned_data
 
 
 @admin.register(ThemeElection)
 class ThemeElectionAdmin(admin.ModelAdmin):
-    """Create, reset, open or publish elections through the admin."""
+    """Create, reset, open or publish elections through the admin.
+
+    The winner of a finalized election can be changed, for example to settle
+    a tie. The following month's calendar theme is updated to match.
+    """
 
     list_display = ("year", "month", "voting_open", "finalized_at", "winning_proposal")
     form = ThemeElectionForm
@@ -147,8 +157,34 @@ class ThemeElectionAdmin(admin.ModelAdmin):
     actions = ("open_voting", "close_voting", "reset_elections")
 
     def get_readonly_fields(self, request, obj=None):
-        """Allow choosing the month only when creating an election."""
-        return self.readonly_fields if obj else ("voting_open", "finalized_at", "winning_proposal")
+        """Allow choosing the month on creation and the winner after finalization."""
+        if obj is None:
+            return ("voting_open", "finalized_at", "winning_proposal")
+        if obj.finalized_at:
+            return ("year", "month", "voting_open", "finalized_at")
+        return self.readonly_fields
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        """Offer only this election's proposals as its winner."""
+        form = super().get_form(request, obj, change=change, **kwargs)
+        field = form.base_fields.get("winning_proposal")
+        if field:
+            field.queryset = obj.proposals.all()
+            field.empty_label = "Bez teme (no theme)"
+            field.help_text = "Changing the winner also updates the following month's calendar theme."
+            field.widget.can_add_related = False
+            field.widget.can_change_related = False
+        return form
+
+    def save_model(self, request, obj, form, change):
+        """Publish a manually changed winner to the calendar."""
+        if not change:
+            super().save_model(request, obj, form, change)
+            return
+        if "winning_proposal" not in form.changed_data:
+            return
+        obj.save(update_fields=["winning_proposal"])
+        publish_theme(obj, obj.winning_proposal)
 
     def has_delete_permission(self, request, obj=None):
         """Keep elections and their ballots as a consistent record."""
@@ -206,23 +242,51 @@ class ThemeElectionAdmin(admin.ModelAdmin):
         self.message_user(request, f"Reset {count} election(s). Published calendar themes were not changed.")
 
 
+class ThemeProposalForm(forms.ModelForm):
+    """Keep finalized results unchanged when adding proposals."""
+
+    class Meta:
+        model = ThemeProposal
+        fields = "__all__"
+
+    def clean_election(self):
+        """Lock the election and require that it is not finalized."""
+        election = ThemeElection.objects.select_for_update().get(pk=self.cleaned_data["election"].pk)
+        if election.finalized_at:
+            raise forms.ValidationError("This election is finalized. Reset it before adding proposals.")
+        return election
+
+
 @admin.register(ThemeProposal)
 class ThemeProposalAdmin(admin.ModelAdmin):
-    """Reset selected proposals and return affected elections to proposal mode."""
+    """Add proposals, or reset them and return elections to proposal mode."""
 
-    list_display = ("name", "proposer", "election_month", "created_at")
+    form = ThemeProposalForm
+    list_display = ("id", "name", "proposer", "election_month", "created_at")
+    list_display_links = ("id", "name")
     list_filter = ("election__year", "election__month")
-    readonly_fields = ("election", "proposer", "name", "description", "inspiration", "reference_films", "created_at")
     actions = ("reset_proposals",)
+
+    def get_readonly_fields(self, request, obj=None):
+        """Existing proposals stay read-only; all inputs are open when adding."""
+        if obj is None:
+            return ()
+        return ("election", "proposer", "name", "description", "inspiration", "reference_films", "created_at")
+
+    def save_model(self, request, obj, form, change):
+        """Warn when a new proposal leaves earlier ballots incomplete."""
+        super().save_model(request, obj, form, change)
+        if not change and obj.election.ballots.exists():
+            self.message_user(
+                request,
+                f"Existing ballots for {obj.election} do not rank proposal #{obj.pk}. Edit them under Theme ballots.",
+                messages.WARNING,
+            )
 
     @admin.display(description="Election", ordering="election__year")
     def election_month(self, obj):
         """Identify the election month in the proposal list."""
         return f"{obj.election.year}-{obj.election.month:02d}"
-
-    def has_add_permission(self, request):
-        """Proposals are created through the voting page."""
-        return False
 
     def has_delete_permission(self, request, obj=None):
         """Prevent deleting proposals without resetting their elections."""
@@ -258,6 +322,76 @@ class ThemeProposalAdmin(admin.ModelAdmin):
                 deleted, _ = election.proposals.filter(pk__in=proposal_ids).delete()
                 count += deleted
         self.message_user(request, f"Reset {count} proposal(s) and cleared their elections' ballots. Published calendar themes were not changed.")
+
+
+class ThemeBallotForm(forms.ModelForm):
+    """Apply the voting page's ranking rules to ballots entered by an admin."""
+
+    class Meta:
+        model = ThemeBallot
+        fields = "__all__"
+        help_texts = {
+            "ranking": (
+                "Proposal IDs from best to worst, e.g. [12, 15, 0]. Include every proposal "
+                "in the election except the voter's own, plus 0 for no theme. IDs are "
+                "listed under Theme proposals."
+            ),
+        }
+
+    def clean(self):
+        """Require a complete ranking from a voter who has a proposal."""
+        cleaned_data = super().clean()
+        election = cleaned_data.get("election") if self.instance.pk is None else self.instance.election
+        proposer = cleaned_data.get("proposer") if self.instance.pk is None else self.instance.proposer
+        ranking = cleaned_data.get("ranking")
+        if election is None or proposer is None or ranking is None:
+            return cleaned_data
+        # Serialize with ballot submission, finalization and resets.
+        ThemeElection.objects.select_for_update().get(pk=election.pk)
+        authors = dict(election.proposals.values_list("pk", "proposer_id"))
+        if proposer.pk not in authors.values():
+            raise forms.ValidationError(f"{proposer} has no proposal in election {election}, so cannot vote in it.")
+        expected = {pk for pk, author in authors.items() if author != proposer.pk} | {NO_THEME}
+        if (
+            not isinstance(ranking, list)
+            or any(type(choice) is not int for choice in ranking)
+            or len(ranking) != len(expected)
+            or set(ranking) != expected
+        ):
+            self.add_error("ranking", f"Rank each of these IDs exactly once: {sorted(expected)}.")
+        return cleaned_data
+
+
+@admin.register(ThemeBallot)
+class ThemeBallotAdmin(admin.ModelAdmin):
+    """Add and correct ballots; they are deleted only by resetting."""
+
+    form = ThemeBallotForm
+    list_display = ("proposer", "election", "ranking", "submitted_at")
+    list_filter = ("election__year", "election__month")
+    list_select_related = ("proposer", "election")
+
+    def get_readonly_fields(self, request, obj=None):
+        """Only the ranking of an existing ballot can change."""
+        return ("election", "proposer", "submitted_at") if obj else ()
+
+    def has_delete_permission(self, request, obj=None):
+        """Keep ballots as part of the election record."""
+        return False
+
+    def save_model(self, request, obj, form, change):
+        """Save the ballot and finalize an open election once everyone has voted."""
+        super().save_model(request, obj, form, change)
+        election = ThemeElection.objects.select_for_update().get(pk=obj.election_id)
+        if election.finalized_at:
+            self.message_user(
+                request,
+                f"Election {election} is already finalized: scores reflect this ballot, but the winner "
+                "is unchanged. To change it, edit the winning proposal on the election.",
+                messages.WARNING,
+            )
+        elif finish_election(election):
+            self.message_user(request, f"All votes are in. Election {election} was finalized.")
 
 
 @admin.register(Proposition)

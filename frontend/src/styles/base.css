@@ -1,0 +1,84 @@
+/* Design tokens, element defaults and keyboard focus. */
+
+:root {
+  --font-body: "Inter", sans-serif;
+  --font-display: "Mohave", sans-serif;
+
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-2xl: 32px;
+
+  --background: #111827;
+  --card-background: #1b2433;
+  --input-background: #222d3f;
+  --analytics-background: #0c1c27;
+
+  --text: #f8fafc;
+  --secondary-text: #aab4c3;
+  --on-accent: #111827;
+
+  --border: #39465a;
+  --border-hover: #536177;
+
+  --accent: #f4b860;
+  --accent-hover: #f7c878;
+  --accent-rgb: 244 184 96;
+
+  --error: #f87171;
+  --error-rgb: 248 113 113;
+
+  --radius-sm: 2px;
+  --radius-md: 5px;
+
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  max-width: 100%;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

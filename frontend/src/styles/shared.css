@@ -1,0 +1,188 @@
+/* Page layout, headings, buttons and states used by several pages. */
+
+/* Page layout */
+
+.app-page {
+  min-height: 100vh;
+  background: var(--background);
+}
+
+.cineteka-page {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 48px 32px 72px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.page-heading h1 {
+  min-width: 0;
+  margin: 0;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Buttons */
+
+.primary-button {
+  padding: 11px 16px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    transform 100ms ease;
+}
+
+.primary-button:hover {
+  background: var(--accent-hover);
+}
+
+.primary-button:active {
+  transform: translateY(1px);
+}
+
+/* Small square icon button */
+.edit-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--secondary-text);
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.edit-button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.film-edit-button {
+  margin-top: 2px;
+}
+
+/* Cancel and save buttons in the film form and rating dialog */
+.rating-cancel-button,
+.rating-save-button {
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rating-cancel-button {
+  color: var(--secondary-text);
+  background: transparent;
+}
+
+.rating-cancel-button:hover {
+  color: var(--text);
+  border-color: var(--secondary-text);
+  background: var(--input-background);
+}
+
+.rating-save-button {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.rating-save-button:hover {
+  background: var(--accent-hover);
+}
+
+.rating-cancel-button:disabled,
+.rating-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Empty and loading states */
+
+.empty-state {
+  padding: 60px 24px;
+  color: var(--secondary-text);
+  text-align: center;
+  background: var(--card-background);
+  border: 1px solid var(--border);
+}
+
+.app-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary-text);
+  background: var(--background);
+  font-size: var(--font-size-base);
+}
+
+.loading-spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid rgb(255 255 255 / 15%);
+  border-top-color: #c9a96e;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive */
+
+@media (max-width: 720px) {
+  .page-heading {
+    flex-wrap: wrap;
+  }
+
+  .page-heading h1 {
+    font-size: clamp(28px, 7vw, 44px);
+  }
+}
+
+@media (max-width: 600px) {
+  .cineteka-page {
+    padding: 32px 20px 48px;
+  }
+}
+
+@media (max-width: 480px) {
+  .primary-button {
+    white-space: nowrap;
+  }
+}

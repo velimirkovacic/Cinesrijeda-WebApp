@@ -177,6 +177,10 @@ class ThemeElection(models.Model):
             models.CheckConstraint(condition=Q(month__gte=1) & Q(month__lte=12), name="election_month_1_12"),
         ]
 
+    def __str__(self):
+        """Show the month in which the election is held."""
+        return f"{self.year}-{self.month:02d}"
+
 
 class ThemeProposal(models.Model):
     """One proposer's replaceable theme suggestion for an election."""
@@ -195,6 +199,10 @@ class ThemeProposal(models.Model):
             models.UniqueConstraint(fields=["election", "proposer"], name="unique_theme_proposal_per_proposer"),
         ]
 
+    def __str__(self):
+        """Show the ID used in ballot rankings next to the proposal name."""
+        return f"#{self.pk} {self.name}"
+
 
 class ThemeBallot(models.Model):
     """A proposer's ordered choice IDs; 0 represents the no-theme option.
@@ -211,6 +219,10 @@ class ThemeBallot(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["election", "proposer"], name="unique_theme_ballot_per_proposer"),
         ]
+
+    def __str__(self):
+        """Show the voter and the election month."""
+        return f"{self.proposer} ({self.election})"
 
 
 class Proposition(models.Model):

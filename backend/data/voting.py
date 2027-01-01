@@ -51,6 +51,23 @@ def tally_scores(proposals, ballots):
     }
 
 
+def publish_theme(election, winner):
+    """Write the result to the calendar; a winner of None means no theme.
+
+    An existing calendar record and its film references are kept; only the
+    record's name and description are overwritten.
+    """
+    year, month = next_month(election.year, election.month)
+    Theme.objects.update_or_create(
+        year=year,
+        month=month,
+        defaults={
+            "name": winner.name if winner else "Bez teme",
+            "description": winner.description if winner else "",
+        },
+    )
+
+
 def finish_election(election, force=False):
     """Publish the winner after all votes, or when an admin closes voting.
 
@@ -73,17 +90,7 @@ def finish_election(election, force=False):
     ordered_choices = [proposal.id for proposal in proposals] + [NO_THEME]
     winner_id = max(ordered_choices, key=lambda choice: scores[choice])
     winner = next((proposal for proposal in proposals if proposal.id == winner_id), None)
-    year, month = next_month(election.year, election.month)
-    # Keep an existing calendar record and its film references when replacing
-    # next month's theme; the record's name and description are overwritten.
-    Theme.objects.update_or_create(
-        year=year,
-        month=month,
-        defaults={
-            "name": winner.name if winner else "Bez teme",
-            "description": winner.description if winner else "",
-        },
-    )
+    publish_theme(election, winner)
     election.winning_proposal = winner
     election.finalized_at = timezone.now()
     election.save(update_fields=["winning_proposal", "finalized_at"])

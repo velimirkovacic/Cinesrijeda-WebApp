@@ -3,9 +3,11 @@ from importlib import import_module
 from unittest.mock import patch
 
 from django.apps import apps
+from django.contrib.admin import site
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from data.models import Proposer, Theme, ThemeBallot, ThemeElection, ThemeProposal
@@ -411,3 +413,85 @@ class ThemeVotingTests(TestCase):
         self.client.post(admin_url, {"action": "open_voting", "_selected_action": [election.pk]})
         election.refresh_from_db()
         self.assertIsNotNone(election.finalized_at)
+
+    def admin_election(self, **fields):
+        """Create an election with two proposals and log in an administrator."""
+        election = ThemeElection.objects.create(year=2026, month=10, **fields)
+        first, second = [
+            ThemeProposal.objects.create(election=election, proposer=proposer, name=name, description="Opis")
+            for proposer, name in zip(self.proposers, ["Prva", "Druga"])
+        ]
+        self.client.force_login(get_user_model().objects.create_superuser(username="admin", password="password"))
+        return election, first, second
+
+    def test_admin_can_add_proposals_unless_finalized(self):
+        """Add a proposal through the admin, but not to a finalized election."""
+        election, _, _ = self.admin_election()
+        add_url = "/admin/data/themeproposal/add/"
+        data = {"election": election.pk, "proposer": self.proposers[2].pk, "name": "Treća", "description": "Opis"}
+        self.assertEqual(self.client.get(add_url).status_code, 200)
+        self.assertEqual(self.client.post(add_url, data).status_code, 302)
+        proposal = ThemeProposal.objects.get(name="Treća")
+        self.assertEqual(self.client.get(f"/admin/data/themeproposal/{proposal.pk}/change/").status_code, 200)
+
+        proposal.delete()
+        election.finalized_at = timezone.now()
+        election.save(update_fields=["finalized_at"])
+        self.assertContains(self.client.post(add_url, data), "This election is finalized")
+        self.assertEqual(ThemeProposal.objects.count(), 2)
+
+    def test_admin_can_add_and_edit_ballots(self):
+        """Validate rankings, edit a ballot and finalize after the last one."""
+        election, first, second = self.admin_election(voting_open=True)
+        add_url = "/admin/data/themeballot/add/"
+        data = {"election": election.pk, "proposer": self.proposers[0].pk}
+        self.assertEqual(self.client.get(add_url).status_code, 200)
+        for ranking in [f"[{first.pk}, 0]", f"[{second.pk}]", "{}", "5"]:
+            self.assertEqual(self.client.post(add_url, {**data, "ranking": ranking}).status_code, 200)
+        outsider = {**data, "proposer": self.proposers[2].pk, "ranking": "[0]"}
+        self.assertContains(self.client.post(add_url, outsider), "has no proposal")
+        self.assertEqual(self.client.post(add_url, {**data, "ranking": f"[{second.pk}, 0]"}).status_code, 302)
+
+        ballot = ThemeBallot.objects.get()
+        change_url = f"/admin/data/themeballot/{ballot.pk}/change/"
+        self.assertEqual(self.client.get(change_url).status_code, 200)
+        self.assertEqual(self.client.post(change_url, {"ranking": f"[0, {second.pk}]"}).status_code, 302)
+        ballot.refresh_from_db()
+        self.assertEqual(ballot.ranking, [0, second.pk])
+        self.assertEqual(self.client.get("/admin/data/themeballot/").status_code, 200)
+
+        data = {"election": election.pk, "proposer": self.proposers[1].pk, "ranking": f"[{first.pk}, 0]"}
+        self.assertEqual(self.client.post(add_url, data).status_code, 302)
+        election.refresh_from_db()
+        self.assertIsNotNone(election.finalized_at)
+
+    def test_admin_can_change_the_winner_of_a_tie(self):
+        """Override a finalized winner and update the calendar theme."""
+        election, first, second = self.admin_election(voting_open=True)
+        finish_election(election, force=True)
+        self.assertEqual(election.winning_proposal_id, first.pk)
+        url = f"/admin/data/themeelection/{election.pk}/change/"
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+        self.assertEqual(self.client.post(url, {"winning_proposal": second.pk}).status_code, 302)
+        election.refresh_from_db()
+        self.assertEqual(election.winning_proposal_id, second.pk)
+        self.assertEqual(Theme.objects.get(year=2026, month=11).name, "Druga")
+
+        self.assertEqual(self.client.post(url, {"winning_proposal": ""}).status_code, 302)
+        election.refresh_from_db()
+        self.assertIsNone(election.winning_proposal_id)
+        self.assertEqual(Theme.objects.get(year=2026, month=11).name, "Bez teme")
+
+    def test_admin_winner_form_rejects_an_election_reset_meanwhile(self):
+        """Reject the form if the election stops being finalized after it loads."""
+        election, first, second = self.admin_election(voting_open=True)
+        finish_election(election, force=True)
+        request = RequestFactory().post("/")
+        request.user = get_user_model().objects.get(username="admin")
+        model_admin = site._registry[ThemeElection]
+        form_class = model_admin.get_form(request, election, change=True)
+        form = form_class({"winning_proposal": second.pk}, instance=election)
+        ThemeElection.objects.filter(pk=election.pk).update(finalized_at=None)
+        self.assertFalse(form.is_valid())
+        self.assertIn("no longer finalized", str(form.non_field_errors()))
